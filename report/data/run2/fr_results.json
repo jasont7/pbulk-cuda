@@ -1,0 +1,2427 @@
+{
+ "schema": "fr-1",
+ "meta": {
+  "backend": "cuda",
+  "data": "synthetic (pbulk.synthetic)",
+  "created_utc": "2026-12-11T23:02:15+00:00",
+  "gpu": {
+   "name": "Tesla T4",
+   "totalGlobalMem": 15637086208,
+   "sharedMemPerBlock": 49152,
+   "regsPerBlock": 65536,
+   "warpSize": 32,
+   "maxThreadsPerBlock": 1024,
+   "maxThreadsDim": [
+    1024,
+    1024,
+    64
+   ],
+   "maxGridSize": [
+    2147483647,
+    65535,
+    65535
+   ],
+   "clockRate": 1590000,
+   "totalConstMem": 65536,
+   "major": 7,
+   "minor": 5,
+   "textureAlignment": 512,
+   "texturePitchAlignment": 32,
+   "multiProcessorCount": 40,
+   "kernelExecTimeoutEnabled": 0,
+   "integrated": 0,
+   "canMapHostMemory": 1,
+   "computeMode": 0,
+   "maxTexture1D": 131072,
+   "maxTexture2D": [
+    131072,
+    65536
+   ],
+   "maxTexture3D": [
+    16384,
+    16384,
+    16384
+   ],
+   "concurrentKernels": 1,
+   "ECCEnabled": 1,
+   "pciBusID": 0,
+   "pciDeviceID": 4,
+   "pciDomainID": 0,
+   "tccDriver": 0,
+   "memoryClockRate": 5001000,
+   "memoryBusWidth": 256,
+   "l2CacheSize": 4194304,
+   "maxThreadsPerMultiProcessor": 1024,
+   "isMultiGpuBoard": 0,
+   "cooperativeLaunch": 1,
+   "cooperativeMultiDeviceLaunch": false,
+   "maxTexture1DMipmap": 32768,
+   "maxTexture1DLayered": [
+    32768,
+    2048
+   ],
+   "maxTexture2DMipmap": [
+    32768,
+    32768
+   ],
+   "maxTexture2DLinear": [
+    131072,
+    65000,
+    2097120
+   ],
+   "maxTexture2DLayered": [
+    32768,
+    32768,
+    2048
+   ],
+   "maxTexture2DGather": [
+    32768,
+    32768
+   ],
+   "maxTexture3DAlt": [
+    8192,
+    8192,
+    32768
+   ],
+   "maxTextureCubemap": 32768,
+   "maxTextureCubemapLayered": [
+    32768,
+    2046
+   ],
+   "maxSurface1D": 32768,
+   "maxSurface1DLayered": [
+    32768,
+    2048
+   ],
+   "maxSurface2D": [
+    131072,
+    65536
+   ],
+   "maxSurface2DLayered": [
+    32768,
+    32768,
+    2048
+   ],
+   "maxSurface3D": [
+    16384,
+    16384,
+    16384
+   ],
+   "maxSurfaceCubemap": 32768,
+   "maxSurfaceCubemapLayered": [
+    32768,
+    2046
+   ],
+   "surfaceAlignment": 512,
+   "asyncEngineCount": 3,
+   "unifiedAddressing": 1,
+   "streamPrioritiesSupported": 1,
+   "globalL1CacheSupported": 1,
+   "localL1CacheSupported": 1,
+   "sharedMemPerMultiprocessor": 65536,
+   "regsPerMultiprocessor": 65536,
+   "managedMemory": 1,
+   "multiGpuBoardGroupID": 0,
+   "hostNativeAtomicSupported": 0,
+   "pageableMemoryAccess": 0,
+   "concurrentManagedAccess": 1,
+   "computePreemptionSupported": 1,
+   "canUseHostPointerForRegisteredMem": 1,
+   "sharedMemPerBlockOptin": 65536,
+   "pageableMemoryAccessUsesHostPageTables": 0,
+   "directManagedMemAccessFromHost": 0,
+   "uuid": "\ufffd\u0003\ufffd\ufffd\ufffd\ufffd\ufffdb\ufffd\rc\ufffd\ufffd7Z",
+   "luid": "",
+   "luidDeviceNodeMask": 0,
+   "persistingL2CacheMaxSize": 0,
+   "maxBlocksPerMultiProcessor": 16,
+   "accessPolicyMaxWindowSize": 0,
+   "reservedSharedMemPerBlock": 0,
+   "deviceOverlap": 1,
+   "maxTexture1DLinear": 268435456,
+   "singleToDoublePrecisionPerfRatio": 32,
+   "cupy": "14.0.1"
+  },
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+  "cpu_count": 2,
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "numpy": "2.4.6",
+  "scipy": "1.16.3",
+  "threads_env": {
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": "1"
+  },
+  "cpp_flags": [
+   "-O3",
+   "-std=c++17",
+   "-shared",
+   "-fPIC"
+  ],
+  "kernels_sha256": "81c92692ad740ac7356696816b75e5e4fa964e32544dc6fde4885b8197703239",
+  "kernels_fr_sha256": "ea6d06809264f5d03d3d5e8439880051162610ba71c7145d91a8193922d6f4db"
+ },
+ "errors": [],
+ "tc": {
+  "small": {
+   "size": "small",
+   "genes": 2000,
+   "cells": 20000,
+   "donors": 30,
+   "K": 30,
+   "density": 0.08,
+   "nnz": 3200000,
+   "dense_elements": 40000000,
+   "trials": 3,
+   "tc_scale": 0.03125,
+   "abits_ms": [
+    0.07158400118350983,
+    0.051392000168561935,
+    0.04297599941492081,
+    0.03891199827194214,
+    0.04179200157523155,
+    0.055615998804569244,
+    0.04710400104522705,
+    0.04473600164055824,
+    0.043327998369932175,
+    0.06201599910855293
+   ],
+   "fm_prep_ms": [
+    0.29625600576400757,
+    0.2707520127296448,
+    0.2985599935054779,
+    0.26236799359321594,
+    0.2561599910259247,
+    0.25222399830818176,
+    0.2598080039024353,
+    0.2354239970445633,
+    0.22473600506782532,
+    0.2199999988079071
+   ],
+   "gather": {
+    "max_rel_err": 1.7686861135324036e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.7829562422494586e-07,
+    "ms": [
+     1.256063997745514,
+     1.2567840218544006,
+     1.252511978149414
+    ]
+   },
+   "gather_fm": {
+    "max_rel_err": 1.7686861135324036e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.7829562422494586e-07,
+    "ms": [
+     0.4690079987049103,
+     0.4598719924688339,
+     0.4413919895887375
+    ]
+   },
+   "dense": {
+    "max_rel_err": 5.40672848000914e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 5.393318645373146e-07,
+    "ms": [
+     1.8803200125694275,
+     1.8720799684524536,
+     1.8779199719429016
+    ]
+   },
+   "tc": {
+    "max_rel_err": 1.2438098391107998e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 8.363647181417149e-07,
+    "ms": [
+     1.4747999906539917,
+     1.4664160013198853,
+     1.4596959948539734
+    ]
+   },
+   "dense2": {
+    "max_rel_err": 5.40672848000914e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 5.393318645373146e-07,
+    "ms": [
+     1.418224036693573,
+     1.4083999991416931,
+     1.413103997707367
+    ]
+   },
+   "tc2": {
+    "max_rel_err": 1.2438098391107998e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 8.363647181417149e-07,
+    "ms": [
+     1.6303679943084717,
+     1.6337440013885498,
+     1.6272799968719482
+    ]
+   }
+  },
+  "medium": {
+   "size": "medium",
+   "genes": 4000,
+   "cells": 50000,
+   "donors": 30,
+   "K": 30,
+   "density": 0.08,
+   "nnz": 16000000,
+   "dense_elements": 200000000,
+   "trials": 3,
+   "tc_scale": 0.03125,
+   "abits_ms": [
+    0.06348799914121628,
+    0.05801599845290184,
+    0.057151999324560165,
+    0.05696000158786774,
+    0.05612799897789955,
+    0.05526399984955788,
+    0.05526399984955788,
+    0.08054400235414505,
+    0.05974400043487549,
+    0.05734400078654289
+   ],
+   "fm_prep_ms": [
+    1.032256007194519,
+    1.0444480180740356,
+    1.026047945022583,
+    1.0208959579467773,
+    1.034208059310913,
+    1.0242559909820557,
+    1.0136640071868896,
+    1.0107200145721436,
+    1.0110080242156982,
+    1.0709439516067505
+   ],
+   "gather": {
+    "max_rel_err": 1.7569815327841345e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.7558241435231317e-07,
+    "ms": [
+     2.8120959997177124,
+     2.8113759756088257,
+     2.8093760013580322
+    ]
+   },
+   "gather_fm": {
+    "max_rel_err": 1.7569815327841345e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.7558241435231317e-07,
+    "ms": [
+     1.0480639934539795,
+     1.039792001247406,
+     1.03956800699234
+    ]
+   },
+   "dense": {
+    "max_rel_err": 8.872317344753422e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 8.865393724858106e-07,
+    "ms": [
+     7.234576225280762,
+     7.245071887969971,
+     7.245055913925171
+    ]
+   },
+   "tc": {
+    "max_rel_err": 2.3122723360745697e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.2268880199301408e-06,
+    "ms": [
+     3.5973119735717773,
+     4.226016044616699,
+     4.205392122268677
+    ]
+   },
+   "dense2": {
+    "max_rel_err": 8.872317344753422e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 8.865393724858106e-07,
+    "ms": [
+     5.659567832946777,
+     7.890304088592529,
+     7.110352039337158
+    ]
+   },
+   "tc2": {
+    "max_rel_err": 2.3122723360745697e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.2268880199301408e-06,
+    "ms": [
+     8.166255950927734,
+     8.27788782119751,
+     8.312448024749756
+    ]
+   }
+  },
+  "large": {
+   "size": "large",
+   "genes": 8000,
+   "cells": 120000,
+   "donors": 30,
+   "K": 30,
+   "density": 0.08,
+   "nnz": 76800000,
+   "dense_elements": 960000000,
+   "trials": 3,
+   "tc_scale": 0.0625,
+   "abits_ms": [
+    0.1616320013999939,
+    0.14268800616264343,
+    0.13929599523544312,
+    0.143327996134758,
+    0.13811199367046356,
+    0.13820800185203552,
+    0.16118399798870087,
+    0.13926400244235992,
+    0.1390399932861328,
+    0.14131200313568115
+   ],
+   "fm_prep_ms": [
+    4.755072116851807,
+    4.730527877807617,
+    4.737728118896484,
+    4.7188801765441895,
+    4.7329277992248535,
+    4.728799819946289,
+    4.726751804351807,
+    4.71340799331665,
+    4.710495948791504,
+    4.734975814819336
+   ],
+   "gather": {
+    "max_rel_err": 1.8453077317201195e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.8449943997564619e-07,
+    "ms": [
+     7.538527965545654,
+     7.5515360832214355,
+     7.5386881828308105
+    ]
+   },
+   "gather_fm": {
+    "max_rel_err": 1.8453077317201195e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.8449943997564619e-07,
+    "ms": [
+     3.90118408203125,
+     3.97871994972229,
+     4.198064088821411
+    ]
+   },
+   "dense": {
+    "max_rel_err": 1.219989182600594e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.2191836380676862e-06,
+    "ms": [
+     30.89076805114746,
+     30.739456176757812,
+     30.883200645446777
+    ]
+   },
+   "tc": {
+    "max_rel_err": 4.450014235596435e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.8850862326446943e-06,
+    "ms": [
+     20.128783226013184,
+     20.13859272003174,
+     20.14417552947998
+    ]
+   },
+   "dense2": {
+    "max_rel_err": 1.219989182600594e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.2191836380676862e-06,
+    "ms": [
+     36.867984771728516,
+     36.849679946899414,
+     37.12803077697754
+    ]
+   },
+   "tc2": {
+    "max_rel_err": 4.450014235596435e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.8850862326446943e-06,
+    "ms": [
+     45.0614070892334,
+     44.97817611694336,
+     44.99460792541504
+    ]
+   }
+  }
+ },
+ "density": {
+  "0.02": {
+   "size": "medium@0.02",
+   "genes": 4000,
+   "cells": 50000,
+   "donors": 30,
+   "K": 30,
+   "density": 0.02,
+   "nnz": 4000000,
+   "dense_elements": 200000000,
+   "trials": 3,
+   "tc_scale": 0.015625,
+   "abits_ms": [
+    0.07388799637556076,
+    0.07119999825954437,
+    0.06617599725723267,
+    0.07168000191450119,
+    0.06348799914121628,
+    0.06348799914121628,
+    0.06409599632024765,
+    0.06348799914121628,
+    0.06732799857854843,
+    0.06419199705123901
+   ],
+   "fm_prep_ms": [
+    0.36908799409866333,
+    0.36876800656318665,
+    0.3543039858341217,
+    0.3458240032196045,
+    0.3461120128631592,
+    0.31811198592185974,
+    0.3112959861755371,
+    0.3338240087032318,
+    0.3134079873561859,
+    0.30799999833106995
+   ],
+   "gather": {
+    "max_rel_err": 1.7629267202126368e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.7651708932084342e-07,
+    "ms": [
+     2.3551520109176636,
+     2.3587839603424072,
+     2.3536800146102905
+    ]
+   },
+   "gather_fm": {
+    "max_rel_err": 1.7629267202126368e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.7651708932084342e-07,
+    "ms": [
+     0.7414720058441162,
+     0.7393120229244232,
+     0.7402079999446869
+    ]
+   },
+   "dense": {
+    "max_rel_err": 4.851349289575037e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 4.850130267394996e-07,
+    "ms": [
+     6.703007936477661,
+     6.693648099899292,
+     6.666656017303467
+    ]
+   },
+   "tc": {
+    "max_rel_err": 1.2527215875916607e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 8.702560047742571e-07,
+    "ms": [
+     1.8732960224151611,
+     2.0510720014572144,
+     2.0825120210647583
+    ]
+   },
+   "dense2": {
+    "max_rel_err": 4.851349289575037e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 4.850130267394996e-07,
+    "ms": [
+     3.4436639547348022,
+     5.4158241748809814,
+     4.929663896560669
+    ]
+   },
+   "tc2": {
+    "max_rel_err": 1.2527215875916607e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 8.702560047742571e-07,
+    "ms": [
+     6.777119874954224,
+     6.920464038848877,
+     6.900304079055786
+    ]
+   }
+  },
+  "0.04": {
+   "size": "medium@0.04",
+   "genes": 4000,
+   "cells": 50000,
+   "donors": 30,
+   "K": 30,
+   "density": 0.04,
+   "nnz": 8000000,
+   "dense_elements": 200000000,
+   "trials": 3,
+   "tc_scale": 0.03125,
+   "abits_ms": [
+    0.0676800012588501,
+    0.05555199831724167,
+    0.05593600124120712,
+    0.05507199838757515,
+    0.05830400064587593,
+    0.055296000093221664,
+    0.05615999922156334,
+    0.054016001522541046,
+    0.05353600159287453,
+    0.05430399999022484
+   ],
+   "fm_prep_ms": [
+    0.5620480179786682,
+    0.5442879796028137,
+    0.5570240020751953,
+    0.5409600138664246,
+    0.5529599785804749,
+    0.5427200198173523,
+    0.541920006275177,
+    0.5403839945793152,
+    0.5363519787788391,
+    0.5398079752922058
+   ],
+   "gather": {
+    "max_rel_err": 1.7622233385353143e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.7537916256610457e-07,
+    "ms": [
+     2.4827200174331665,
+     2.4811359643936157,
+     2.483888030052185
+    ]
+   },
+   "gather_fm": {
+    "max_rel_err": 1.7622233385353143e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.7537916256610457e-07,
+    "ms": [
+     0.8928959965705872,
+     0.8858879804611206,
+     0.8945120275020599
+    ]
+   },
+   "dense": {
+    "max_rel_err": 5.875313091357663e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 5.881404937043936e-07,
+    "ms": [
+     7.371776103973389,
+     6.534879922866821,
+     6.422096014022827
+    ]
+   },
+   "tc": {
+    "max_rel_err": 1.626444427941115e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 9.781795869771443e-07,
+    "ms": [
+     2.694656014442444,
+     2.9112319946289062,
+     3.0401759147644043
+    ]
+   },
+   "dense2": {
+    "max_rel_err": 5.875313091357663e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 5.881404937043936e-07,
+    "ms": [
+     5.1986401081085205,
+     7.127264022827148,
+     6.9368321895599365
+    ]
+   },
+   "tc2": {
+    "max_rel_err": 1.626444427941115e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 9.781795869771443e-07,
+    "ms": [
+     7.761919975280762,
+     7.973711967468262,
+     7.9619200229644775
+    ]
+   }
+  },
+  "0.08": {
+   "size": "medium@0.08",
+   "genes": 4000,
+   "cells": 50000,
+   "donors": 30,
+   "K": 30,
+   "density": 0.08,
+   "nnz": 16000000,
+   "dense_elements": 200000000,
+   "trials": 3,
+   "tc_scale": 0.03125,
+   "abits_ms": [
+    0.06281600147485733,
+    0.056703999638557434,
+    0.05536000058054924,
+    0.05526399984955788,
+    0.07475200295448303,
+    0.05552000179886818,
+    0.05612799897789955,
+    0.055615998804569244,
+    0.05756799876689911,
+    0.055296000093221664
+   ],
+   "fm_prep_ms": [
+    1.0321919918060303,
+    1.0265920162200928,
+    1.0075520277023315,
+    0.9978240132331848,
+    0.997376024723053,
+    0.9965119957923889,
+    0.9932799935340881,
+    0.9988800287246704,
+    0.9933760166168213,
+    1.0124479532241821
+   ],
+   "gather": {
+    "max_rel_err": 1.7569815327841345e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.7558241435231317e-07,
+    "ms": [
+     2.7529280185699463,
+     2.772144079208374,
+     2.8586400747299194
+    ]
+   },
+   "gather_fm": {
+    "max_rel_err": 1.7569815327841345e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.7558241435231317e-07,
+    "ms": [
+     1.1571520566940308,
+     1.1651039719581604,
+     1.1955520510673523
+    ]
+   },
+   "dense": {
+    "max_rel_err": 8.872317344753422e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 8.865393724858106e-07,
+    "ms": [
+     8.398783683776855,
+     7.934831857681274,
+     7.80619215965271
+    ]
+   },
+   "tc": {
+    "max_rel_err": 2.3122723360745697e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.2268880199301408e-06,
+    "ms": [
+     3.7772639989852905,
+     4.201488018035889,
+     4.272752046585083
+    ]
+   },
+   "dense2": {
+    "max_rel_err": 8.872317344753422e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 8.865393724858106e-07,
+    "ms": [
+     6.0198400020599365,
+     7.466752052307129,
+     7.4409120082855225
+    ]
+   },
+   "tc2": {
+    "max_rel_err": 2.3122723360745697e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.2268880199301408e-06,
+    "ms": [
+     8.3023681640625,
+     8.361216068267822,
+     8.29849624633789
+    ]
+   }
+  },
+  "0.16": {
+   "size": "medium@0.16",
+   "genes": 4000,
+   "cells": 50000,
+   "donors": 30,
+   "K": 30,
+   "density": 0.16,
+   "nnz": 32000000,
+   "dense_elements": 200000000,
+   "trials": 3,
+   "tc_scale": 0.0625,
+   "abits_ms": [
+    0.13337600231170654,
+    0.061344001442193985,
+    0.057151999324560165,
+    0.05718399956822395,
+    0.05673599988222122,
+    0.05734400078654289,
+    0.056671999394893646,
+    0.05612799897789955,
+    0.05526399984955788,
+    0.05692800134420395
+   ],
+   "fm_prep_ms": [
+    1.9339840412139893,
+    1.905951976776123,
+    1.8882559537887573,
+    1.8882559537887573,
+    1.908735990524292,
+    1.890239953994751,
+    1.8821120262145996,
+    1.899839997291565,
+    1.886080026626587,
+    1.8861759901046753
+   ],
+   "gather": {
+    "max_rel_err": 1.8009213173225159e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.810049582348345e-07,
+    "ms": [
+     3.41702401638031,
+     3.4600000381469727,
+     3.472831964492798
+    ]
+   },
+   "gather_fm": {
+    "max_rel_err": 1.8009213173225159e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.810049582348345e-07,
+    "ms": [
+     1.8049439787864685,
+     1.743664026260376,
+     1.8061439990997314
+    ]
+   },
+   "dense": {
+    "max_rel_err": 1.1954650526952956e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.196571855924993e-06,
+    "ms": [
+     9.465472221374512,
+     9.351568222045898,
+     8.758384227752686
+    ]
+   },
+   "tc": {
+    "max_rel_err": 3.2877235544309403e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.513624151265107e-06,
+    "ms": [
+     6.22380805015564,
+     6.6119678020477295,
+     6.6000800132751465
+    ]
+   },
+   "dense2": {
+    "max_rel_err": 1.1954650526952956e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.196571855924993e-06,
+    "ms": [
+     7.781791925430298,
+     8.891471862792969,
+     8.853775978088379
+    ]
+   },
+   "tc2": {
+    "max_rel_err": 3.2877235544309403e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.513624151265107e-06,
+    "ms": [
+     9.615295886993408,
+     9.627999782562256,
+     9.63489580154419
+    ]
+   }
+  },
+  "0.32": {
+   "size": "medium@0.32",
+   "genes": 4000,
+   "cells": 50000,
+   "donors": 30,
+   "K": 30,
+   "density": 0.32,
+   "nnz": 64000000,
+   "dense_elements": 200000000,
+   "trials": 3,
+   "tc_scale": 0.125,
+   "abits_ms": [
+    0.06063999980688095,
+    0.05734400078654289,
+    0.05849599838256836,
+    0.05612799897789955,
+    0.05516799911856651,
+    0.05526399984955788,
+    0.05648000165820122,
+    0.05734400078654289,
+    0.08182399719953537,
+    0.05942400172352791
+   ],
+   "fm_prep_ms": [
+    3.5823678970336914,
+    3.573184013366699,
+    3.5430080890655518,
+    3.5576319694519043,
+    3.5505599975585938,
+    3.566080093383789,
+    3.6010239124298096,
+    3.5818560123443604,
+    3.5614399909973145,
+    3.5715200901031494
+   ],
+   "gather": {
+    "max_rel_err": 1.7539685985986728e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.7432726476000672e-07,
+    "ms": [
+     4.853647947311401,
+     4.895535945892334,
+     4.9830241203308105
+    ]
+   },
+   "gather_fm": {
+    "max_rel_err": 1.7539685985986728e-07,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.7432726476000672e-07,
+    "ms": [
+     3.1028319597244263,
+     3.1255359649658203,
+     3.188223958015442
+    ]
+   },
+   "dense": {
+    "max_rel_err": 1.550388489092696e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.5565716501652253e-06,
+    "ms": [
+     13.361743927001953,
+     13.369679927825928,
+     13.39731216430664
+    ]
+   },
+   "tc": {
+    "max_rel_err": 4.153371228494116e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.874510116239957e-06,
+    "ms": [
+     11.274415969848633,
+     11.25113582611084,
+     11.145823955535889
+    ]
+   },
+   "dense2": {
+    "max_rel_err": 1.550388489092696e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.5565716501652253e-06,
+    "ms": [
+     12.668511867523193,
+     12.633584022521973,
+     12.631168365478516
+    ]
+   },
+   "tc2": {
+    "max_rel_err": 4.153371228494116e-06,
+    "zeros_ok": true,
+    "normalised_rel_err": 1.874510116239957e-06,
+    "ms": [
+     14.144495964050293,
+     14.147071838378906,
+     14.095040321350098
+    ]
+   }
+  }
+ },
+ "stream": {},
+ "resource_usage": {
+  "text": "ptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function 'pb_dense2' for 'sm_75'\nptxas info    : Function properties for pb_dense2\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 70 registers, used 0 barriers, 412 bytes cmem[0]\nptxas info    : Compile time = 44.576 ms\nptxas info    : Compiling entry function 'pb_tc2' for 'sm_75'\nptxas info    : Function properties for pb_tc2\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 92 registers, used 0 barriers, 416 bytes cmem[0]\nptxas info    : Compile time = 60.891 ms\nptxas info    : Compiling entry function 'build_abits' for 'sm_75'\nptxas info    : Function properties for build_abits\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 10 registers, used 0 barriers, 372 bytes cmem[0], 4 bytes cmem[2]\nptxas info    : Compile time = 1.898 ms\nptxas info    : Compiling entry function 'pb_dense' for 'sm_75'\nptxas info    : Function properties for pb_dense\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 66 registers, used 0 barriers, 412 bytes cmem[0]\nptxas info    : Compile time = 33.541 ms\nptxas info    : Compiling entry function 'pb_tc' for 'sm_75'\nptxas info    : Function properties for pb_tc\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 93 registers, used 0 barriers, 416 bytes cmem[0]\nptxas info    : Compile time = 53.509 ms\nptxas info    : Compiling entry function 'chunk_mval' for 'sm_75'\nptxas info    : Function properties for chunk_mval\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 10 registers, used 0 barriers, 380 bytes cmem[0]\nptxas info    : Compile time = 1.061 ms\nptxas info    : Compiling entry function 'chunk_seg' for 'sm_75'\nptxas info    : Function properties for chunk_seg\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 16 registers, used 0 barriers, 392 bytes cmem[0]\nptxas info    : Compile time = 3.959 ms\n",
+  "parsed": {
+   "pb_dense2": {
+    "registers": 70,
+    "stack_bytes": 0,
+    "spill_store_bytes": 0,
+    "spill_load_bytes": 0
+   },
+   "pb_tc2": {
+    "registers": 92,
+    "stack_bytes": 0,
+    "spill_store_bytes": 0,
+    "spill_load_bytes": 0
+   },
+   "build_abits": {
+    "registers": 10,
+    "stack_bytes": 0,
+    "spill_store_bytes": 0,
+    "spill_load_bytes": 0
+   },
+   "pb_dense": {
+    "registers": 66,
+    "stack_bytes": 0,
+    "spill_store_bytes": 0,
+    "spill_load_bytes": 0
+   },
+   "pb_tc": {
+    "registers": 93,
+    "stack_bytes": 0,
+    "spill_store_bytes": 0,
+    "spill_load_bytes": 0
+   },
+   "chunk_mval": {
+    "registers": 10,
+    "stack_bytes": 0,
+    "spill_store_bytes": 0,
+    "spill_load_bytes": 0
+   },
+   "chunk_seg": {
+    "registers": 16,
+    "stack_bytes": 0,
+    "spill_store_bytes": 0,
+    "spill_load_bytes": 0
+   }
+  }
+ },
+ "ncu": {
+  "available": true,
+  "tool": "/usr/local/cuda/bin/ncu",
+  "size": "medium",
+  "log": [],
+  "tensor_metric_names": [
+   "sm__inst_executed_pipe_tensor",
+   "sm__inst_executed_pipe_tensor_op_hmma",
+   "sm__inst_executed_pipe_tensor_op_imma",
+   "sm__ops_path_tensor_src_fp16_bf16_tf32_dst_fp32",
+   "sm__ops_path_tensor_src_fp16_dst_fp16",
+   "sm__ops_path_tensor_src_int1",
+   "sm__ops_path_tensor_src_int4",
+   "sm__ops_path_tensor_src_int8",
+   "sm__pipe_tensor_cycles_active",
+   "sm__pipe_tensor_op_hmma_cycles_active",
+   "sm__pipe_tensor_op_imma_cycles_active",
+   "smsp__average_inst_executed_pipe_tensor_op_hmma_per_warp",
+   "smsp__average_inst_executed_pipe_tensor_op_imma_per_warp",
+   "smsp__inst_executed_pipe_tensor",
+   "smsp__inst_executed_pipe_tensor_op_hmma",
+   "smsp__inst_executed_pipe_tensor_op_imma",
+   "smsp__ops_path_tensor_src_fp16_bf16_tf32_dst_fp32",
+   "smsp__ops_path_tensor_src_fp16_dst_fp16",
+   "smsp__ops_path_tensor_src_int1",
+   "smsp__ops_path_tensor_src_int4",
+   "smsp__ops_path_tensor_src_int8",
+   "smsp__pipe_tensor_cycles_active",
+   "smsp__pipe_tensor_op_hmma_cycles_active",
+   "smsp__pipe_tensor_op_imma_cycles_active"
+  ],
+  "kernels": {
+   "pb_gather_fm": {
+    "dram__bytes_read.sum": {
+     "value": "232,304,768",
+     "unit": "byte"
+    },
+    "l1tex__data_bank_conflicts_pipe_lsu_mem_shared.sum": {
+     "value": "0",
+     "unit": ""
+    },
+    "l1tex__t_bytes.sum": {
+     "value": "269,615,936",
+     "unit": "byte"
+    },
+    "smsp__inst_executed.sum": {
+     "value": "78,696,629",
+     "unit": "inst"
+    },
+    "smsp__sass_inst_executed_op_global_ld.sum": {
+     "value": "1,360,472",
+     "unit": "inst"
+    },
+    "smsp__sass_inst_executed_op_shared_ld.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "smsp__thread_inst_executed_per_inst_executed.ratio": {
+     "value": "29.67",
+     "unit": ""
+    },
+    "DRAM Frequency": {
+     "value": "4,969,864,716.02",
+     "unit": "hz"
+    },
+    "SM Frequency": {
+     "value": "600,022,241.36",
+     "unit": "hz"
+    },
+    "Elapsed Cycles": {
+     "value": "679,843",
+     "unit": "cycle"
+    },
+    "Memory Throughput": {
+     "value": "69.67",
+     "unit": "%"
+    },
+    "DRAM Throughput": {
+     "value": "69.67",
+     "unit": "%"
+    },
+    "Duration": {
+     "value": "1,133,024",
+     "unit": "ns"
+    },
+    "L1/TEX Cache Throughput": {
+     "value": "69.85",
+     "unit": "%"
+    },
+    "L2 Cache Throughput": {
+     "value": "28.41",
+     "unit": "%"
+    },
+    "SM Active Cycles": {
+     "value": "674,172.82",
+     "unit": "cycle"
+    },
+    "Compute (SM) Throughput": {
+     "value": "72.74",
+     "unit": "%"
+    },
+    "Local Memory Spilling Requests": {
+     "value": "0",
+     "unit": ""
+    },
+    "Local Memory Spilling Request Overhead": {
+     "value": "no data",
+     "unit": "%"
+    },
+    "Mem Busy": {
+     "value": "34.93",
+     "unit": "%"
+    },
+    "Max Bandwidth": {
+     "value": "69.67",
+     "unit": "%"
+    },
+    "L1/TEX Hit Rate": {
+     "value": "12.51",
+     "unit": "%"
+    },
+    "L2 Hit Rate": {
+     "value": "51.53",
+     "unit": "%"
+    },
+    "Mem Pipes Busy": {
+     "value": "39.34",
+     "unit": "%"
+    },
+    "One or More Eligible": {
+     "value": "72.90",
+     "unit": "%"
+    },
+    "Issued Warp Per Scheduler": {
+     "value": "0.73",
+     "unit": ""
+    },
+    "No Eligible": {
+     "value": "27.10",
+     "unit": "%"
+    },
+    "Active Warps Per Scheduler": {
+     "value": "6.31",
+     "unit": "warp"
+    },
+    "Eligible Warps Per Scheduler": {
+     "value": "1.65",
+     "unit": "warp"
+    },
+    "Warp Cycles Per Issued Instruction": {
+     "value": "8.65",
+     "unit": "cycle"
+    },
+    "Warp Cycles Per Executed Instruction": {
+     "value": "8.65",
+     "unit": "cycle"
+    },
+    "Avg. Active Threads Per Warp": {
+     "value": "29.67",
+     "unit": ""
+    },
+    "Avg. Not Predicated Off Threads Per Warp": {
+     "value": "29.25",
+     "unit": ""
+    },
+    "Avg. Executed Instructions Per Scheduler": {
+     "value": "491,853.93",
+     "unit": "inst"
+    },
+    "Executed Instructions": {
+     "value": "78,696,629",
+     "unit": "inst"
+    },
+    "Avg. Issued Instructions Per Scheduler": {
+     "value": "491,883.01",
+     "unit": "inst"
+    },
+    "Issued Instructions": {
+     "value": "78,701,281",
+     "unit": "inst"
+    },
+    "Block Size": {
+     "value": "64",
+     "unit": ""
+    },
+    "Function Cache Configuration": {
+     "value": "CachePreferNone",
+     "unit": ""
+    },
+    "Grid Size": {
+     "value": "60,000",
+     "unit": ""
+    },
+    "Registers Per Thread": {
+     "value": "65",
+     "unit": "register/thread"
+    },
+    "Shared Memory Configuration Size": {
+     "value": "32,768",
+     "unit": "byte"
+    },
+    "Driver Shared Memory Per Block": {
+     "value": "0",
+     "unit": "byte/block"
+    },
+    "Dynamic Shared Memory Per Block": {
+     "value": "0",
+     "unit": "byte/block"
+    },
+    "Static Shared Memory Per Block": {
+     "value": "0",
+     "unit": "byte/block"
+    },
+    "# SMs": {
+     "value": "40",
+     "unit": "SM"
+    },
+    "Stack Size": {
+     "value": "1,024",
+     "unit": ""
+    },
+    "Threads": {
+     "value": "3,840,000",
+     "unit": "thread"
+    },
+    "# TPCs": {
+     "value": "20",
+     "unit": ""
+    },
+    "Enabled TPC IDs": {
+     "value": "all",
+     "unit": ""
+    },
+    "Uses Green Context": {
+     "value": "0",
+     "unit": ""
+    },
+    "Waves Per SM": {
+     "value": "107.14",
+     "unit": ""
+    },
+    "Block Limit SM": {
+     "value": "16",
+     "unit": "block"
+    },
+    "Block Limit Registers": {
+     "value": "14",
+     "unit": "block"
+    },
+    "Block Limit Shared Mem": {
+     "value": "16",
+     "unit": "block"
+    },
+    "Block Limit Warps": {
+     "value": "16",
+     "unit": "block"
+    },
+    "Theoretical Active Warps per SM": {
+     "value": "28",
+     "unit": "warp"
+    },
+    "Theoretical Occupancy": {
+     "value": "87.50",
+     "unit": "%"
+    },
+    "Achieved Occupancy": {
+     "value": "79.35",
+     "unit": "%"
+    },
+    "Achieved Active Warps Per SM": {
+     "value": "25.39",
+     "unit": "warp"
+    }
+   },
+   "pb_dense": {
+    "dram__bytes_read.sum": {
+     "value": "718,786,816",
+     "unit": "byte"
+    },
+    "l1tex__data_bank_conflicts_pipe_lsu_mem_shared.sum": {
+     "value": "626,830",
+     "unit": ""
+    },
+    "l1tex__t_bytes.sum": {
+     "value": "1,263,903,744",
+     "unit": "byte"
+    },
+    "smsp__inst_executed.sum": {
+     "value": "551,097,429",
+     "unit": "inst"
+    },
+    "smsp__sass_inst_executed_op_global_ld.sum": {
+     "value": "2,805,311",
+     "unit": "inst"
+    },
+    "smsp__sass_inst_executed_op_shared_ld.sum": {
+     "value": "12,600,000",
+     "unit": "inst"
+    },
+    "smsp__thread_inst_executed_per_inst_executed.ratio": {
+     "value": "31.33",
+     "unit": ""
+    },
+    "DRAM Frequency": {
+     "value": "4,993,661,606.48",
+     "unit": "hz"
+    },
+    "SM Frequency": {
+     "value": "599,993,773.45",
+     "unit": "hz"
+    },
+    "Elapsed Cycles": {
+     "value": "5,107,118",
+     "unit": "cycle"
+    },
+    "Memory Throughput": {
+     "value": "27.10",
+     "unit": "%"
+    },
+    "DRAM Throughput": {
+     "value": "27.10",
+     "unit": "%"
+    },
+    "Duration": {
+     "value": "8,511,936",
+     "unit": "ns"
+    },
+    "L1/TEX Cache Throughput": {
+     "value": "40.31",
+     "unit": "%"
+    },
+    "L2 Cache Throughput": {
+     "value": "12.88",
+     "unit": "%"
+    },
+    "SM Active Cycles": {
+     "value": "4,990,954.62",
+     "unit": "cycle"
+    },
+    "Compute (SM) Throughput": {
+     "value": "71.98",
+     "unit": "%"
+    },
+    "Local Memory Spilling Requests": {
+     "value": "0",
+     "unit": ""
+    },
+    "Local Memory Spilling Request Overhead": {
+     "value": "no data",
+     "unit": "%"
+    },
+    "Mem Busy": {
+     "value": "20.15",
+     "unit": "%"
+    },
+    "Max Bandwidth": {
+     "value": "27.10",
+     "unit": "%"
+    },
+    "L1/TEX Hit Rate": {
+     "value": "24.89",
+     "unit": "%"
+    },
+    "L2 Hit Rate": {
+     "value": "80.74",
+     "unit": "%"
+    },
+    "Mem Pipes Busy": {
+     "value": "22.72",
+     "unit": "%"
+    },
+    "One or More Eligible": {
+     "value": "69.22",
+     "unit": "%"
+    },
+    "Issued Warp Per Scheduler": {
+     "value": "0.69",
+     "unit": ""
+    },
+    "No Eligible": {
+     "value": "30.78",
+     "unit": "%"
+    },
+    "Active Warps Per Scheduler": {
+     "value": "2.84",
+     "unit": "warp"
+    },
+    "Eligible Warps Per Scheduler": {
+     "value": "1.06",
+     "unit": "warp"
+    },
+    "Warp Cycles Per Issued Instruction": {
+     "value": "4.10",
+     "unit": "cycle"
+    },
+    "Warp Cycles Per Executed Instruction": {
+     "value": "4.10",
+     "unit": "cycle"
+    },
+    "Avg. Active Threads Per Warp": {
+     "value": "31.33",
+     "unit": ""
+    },
+    "Avg. Not Predicated Off Threads Per Warp": {
+     "value": "31.21",
+     "unit": ""
+    },
+    "Avg. Executed Instructions Per Scheduler": {
+     "value": "3,444,358.93",
+     "unit": "inst"
+    },
+    "Executed Instructions": {
+     "value": "551,097,429",
+     "unit": "inst"
+    },
+    "Avg. Issued Instructions Per Scheduler": {
+     "value": "3,445,342.16",
+     "unit": "inst"
+    },
+    "Issued Instructions": {
+     "value": "551,254,745",
+     "unit": "inst"
+    },
+    "Block Size": {
+     "value": "128",
+     "unit": ""
+    },
+    "Function Cache Configuration": {
+     "value": "CachePreferNone",
+     "unit": ""
+    },
+    "Grid Size": {
+     "value": "938",
+     "unit": ""
+    },
+    "Registers Per Thread": {
+     "value": "66",
+     "unit": "register/thread"
+    },
+    "Shared Memory Configuration Size": {
+     "value": "65,536",
+     "unit": "byte"
+    },
+    "Driver Shared Memory Per Block": {
+     "value": "0",
+     "unit": "byte/block"
+    },
+    "Dynamic Shared Memory Per Block": {
+     "value": "16,896",
+     "unit": "byte/block"
+    },
+    "Static Shared Memory Per Block": {
+     "value": "0",
+     "unit": "byte/block"
+    },
+    "# SMs": {
+     "value": "40",
+     "unit": "SM"
+    },
+    "Stack Size": {
+     "value": "1,024",
+     "unit": ""
+    },
+    "Threads": {
+     "value": "120,064",
+     "unit": "thread"
+    },
+    "# TPCs": {
+     "value": "20",
+     "unit": ""
+    },
+    "Enabled TPC IDs": {
+     "value": "all",
+     "unit": ""
+    },
+    "Uses Green Context": {
+     "value": "0",
+     "unit": ""
+    },
+    "Waves Per SM": {
+     "value": "7.82",
+     "unit": ""
+    },
+    "Block Limit SM": {
+     "value": "16",
+     "unit": "block"
+    },
+    "Block Limit Registers": {
+     "value": "7",
+     "unit": "block"
+    },
+    "Block Limit Shared Mem": {
+     "value": "3",
+     "unit": "block"
+    },
+    "Block Limit Warps": {
+     "value": "8",
+     "unit": "block"
+    },
+    "Theoretical Active Warps per SM": {
+     "value": "12",
+     "unit": "warp"
+    },
+    "Theoretical Occupancy": {
+     "value": "37.50",
+     "unit": "%"
+    },
+    "Achieved Occupancy": {
+     "value": "35.42",
+     "unit": "%"
+    },
+    "Achieved Active Warps Per SM": {
+     "value": "11.34",
+     "unit": "warp"
+    }
+   },
+   "pb_tc": {
+    "dram__bytes_read.sum": {
+     "value": "306,260,416",
+     "unit": "byte"
+    },
+    "l1tex__data_bank_conflicts_pipe_lsu_mem_shared.sum": {
+     "value": "13,063,334",
+     "unit": ""
+    },
+    "l1tex__t_bytes.sum": {
+     "value": "1,263,968,896",
+     "unit": "byte"
+    },
+    "smsp__inst_executed.sum": {
+     "value": "91,844,579",
+     "unit": "inst"
+    },
+    "smsp__sass_inst_executed_op_global_ld.sum": {
+     "value": "2,805,311",
+     "unit": "inst"
+    },
+    "smsp__sass_inst_executed_op_shared_ld.sum": {
+     "value": "112,500",
+     "unit": "inst"
+    },
+    "smsp__thread_inst_executed_per_inst_executed.ratio": {
+     "value": "26.29",
+     "unit": ""
+    },
+    "DRAM Frequency": {
+     "value": "5,002,849,652.34",
+     "unit": "hz"
+    },
+    "SM Frequency": {
+     "value": "599,992,489.98",
+     "unit": "hz"
+    },
+    "Elapsed Cycles": {
+     "value": "4,042,557",
+     "unit": "cycle"
+    },
+    "Memory Throughput": {
+     "value": "36.63",
+     "unit": "%"
+    },
+    "DRAM Throughput": {
+     "value": "15.05",
+     "unit": "%"
+    },
+    "Duration": {
+     "value": "6,737,664",
+     "unit": "ns"
+    },
+    "L1/TEX Cache Throughput": {
+     "value": "73.26",
+     "unit": "%"
+    },
+    "L2 Cache Throughput": {
+     "value": "16.60",
+     "unit": "%"
+    },
+    "SM Active Cycles": {
+     "value": "3,986,747.83",
+     "unit": "cycle"
+    },
+    "Compute (SM) Throughput": {
+     "value": "28.47",
+     "unit": "%"
+    },
+    "Local Memory Spilling Requests": {
+     "value": "0",
+     "unit": ""
+    },
+    "Local Memory Spilling Request Overhead": {
+     "value": "no data",
+     "unit": "%"
+    },
+    "Mem Busy": {
+     "value": "36.63",
+     "unit": "%"
+    },
+    "Max Bandwidth": {
+     "value": "28.47",
+     "unit": "%"
+    },
+    "L1/TEX Hit Rate": {
+     "value": "23.39",
+     "unit": "%"
+    },
+    "L2 Hit Rate": {
+     "value": "91.98",
+     "unit": "%"
+    },
+    "Mem Pipes Busy": {
+     "value": "28.47",
+     "unit": "%"
+    },
+    "One or More Eligible": {
+     "value": "14.47",
+     "unit": "%"
+    },
+    "Issued Warp Per Scheduler": {
+     "value": "0.14",
+     "unit": ""
+    },
+    "No Eligible": {
+     "value": "85.53",
+     "unit": "%"
+    },
+    "Active Warps Per Scheduler": {
+     "value": "1.93",
+     "unit": "warp"
+    },
+    "Eligible Warps Per Scheduler": {
+     "value": "0.16",
+     "unit": "warp"
+    },
+    "Warp Cycles Per Issued Instruction": {
+     "value": "13.31",
+     "unit": "cycle"
+    },
+    "Warp Cycles Per Executed Instruction": {
+     "value": "13.33",
+     "unit": "cycle"
+    },
+    "Avg. Active Threads Per Warp": {
+     "value": "26.29",
+     "unit": ""
+    },
+    "Avg. Not Predicated Off Threads Per Warp": {
+     "value": "23.75",
+     "unit": ""
+    },
+    "Avg. Executed Instructions Per Scheduler": {
+     "value": "574,028.62",
+     "unit": "inst"
+    },
+    "Executed Instructions": {
+     "value": "91,844,579",
+     "unit": "inst"
+    },
+    "Avg. Issued Instructions Per Scheduler": {
+     "value": "575,005.10",
+     "unit": "inst"
+    },
+    "Issued Instructions": {
+     "value": "92,000,816",
+     "unit": "inst"
+    },
+    "Block Size": {
+     "value": "128",
+     "unit": ""
+    },
+    "Function Cache Configuration": {
+     "value": "CachePreferNone",
+     "unit": ""
+    },
+    "Grid Size": {
+     "value": "938",
+     "unit": ""
+    },
+    "Registers Per Thread": {
+     "value": "93",
+     "unit": "register/thread"
+    },
+    "Shared Memory Configuration Size": {
+     "value": "65,536",
+     "unit": "byte"
+    },
+    "Driver Shared Memory Per Block": {
+     "value": "0",
+     "unit": "byte/block"
+    },
+    "Dynamic Shared Memory Per Block": {
+     "value": "24,576",
+     "unit": "byte/block"
+    },
+    "Static Shared Memory Per Block": {
+     "value": "0",
+     "unit": "byte/block"
+    },
+    "# SMs": {
+     "value": "40",
+     "unit": "SM"
+    },
+    "Stack Size": {
+     "value": "1,024",
+     "unit": ""
+    },
+    "Threads": {
+     "value": "120,064",
+     "unit": "thread"
+    },
+    "# TPCs": {
+     "value": "20",
+     "unit": ""
+    },
+    "Enabled TPC IDs": {
+     "value": "all",
+     "unit": ""
+    },
+    "Uses Green Context": {
+     "value": "0",
+     "unit": ""
+    },
+    "Waves Per SM": {
+     "value": "11.72",
+     "unit": ""
+    },
+    "Block Limit SM": {
+     "value": "16",
+     "unit": "block"
+    },
+    "Block Limit Registers": {
+     "value": "5",
+     "unit": "block"
+    },
+    "Block Limit Shared Mem": {
+     "value": "2",
+     "unit": "block"
+    },
+    "Block Limit Warps": {
+     "value": "8",
+     "unit": "block"
+    },
+    "Theoretical Active Warps per SM": {
+     "value": "8",
+     "unit": "warp"
+    },
+    "Theoretical Occupancy": {
+     "value": "25",
+     "unit": "%"
+    },
+    "Achieved Occupancy": {
+     "value": "24.01",
+     "unit": "%"
+    },
+    "Achieved Active Warps Per SM": {
+     "value": "7.68",
+     "unit": "warp"
+    }
+   },
+   "pb_dense2": {
+    "dram__bytes_read.sum": {
+     "value": "1,283,123,616",
+     "unit": "byte"
+    },
+    "l1tex__data_bank_conflicts_pipe_lsu_mem_shared.sum": {
+     "value": "190,628",
+     "unit": ""
+    },
+    "l1tex__t_bytes.sum": {
+     "value": "3,159,555,168",
+     "unit": "byte"
+    },
+    "smsp__inst_executed.sum": {
+     "value": "566,218,939",
+     "unit": "inst"
+    },
+    "smsp__sass_inst_executed_op_global_ld.sum": {
+     "value": "3,612,745",
+     "unit": "inst"
+    },
+    "smsp__sass_inst_executed_op_shared_ld.sum": {
+     "value": "12,600,000",
+     "unit": "inst"
+    },
+    "smsp__thread_inst_executed_per_inst_executed.ratio": {
+     "value": "31.52",
+     "unit": ""
+    },
+    "DRAM Frequency": {
+     "value": "4,986,234,051.65",
+     "unit": "hz"
+    },
+    "SM Frequency": {
+     "value": "599,996,423.07",
+     "unit": "hz"
+    },
+    "Elapsed Cycles": {
+     "value": "5,032,222",
+     "unit": "cycle"
+    },
+    "Memory Throughput": {
+     "value": "48.63",
+     "unit": "%"
+    },
+    "DRAM Throughput": {
+     "value": "48.63",
+     "unit": "%"
+    },
+    "Duration": {
+     "value": "8,387,072",
+     "unit": "ns"
+    },
+    "L1/TEX Cache Throughput": {
+     "value": "65.92",
+     "unit": "%"
+    },
+    "L2 Cache Throughput": {
+     "value": "13.93",
+     "unit": "%"
+    },
+    "SM Active Cycles": {
+     "value": "4,914,343.53",
+     "unit": "cycle"
+    },
+    "Compute (SM) Throughput": {
+     "value": "74.87",
+     "unit": "%"
+    },
+    "Local Memory Spilling Requests": {
+     "value": "0",
+     "unit": ""
+    },
+    "Local Memory Spilling Request Overhead": {
+     "value": "no data",
+     "unit": "%"
+    },
+    "Mem Busy": {
+     "value": "32.96",
+     "unit": "%"
+    },
+    "Max Bandwidth": {
+     "value": "48.63",
+     "unit": "%"
+    },
+    "L1/TEX Hit Rate": {
+     "value": "68.47",
+     "unit": "%"
+    },
+    "L2 Hit Rate": {
+     "value": "67.62",
+     "unit": "%"
+    },
+    "Mem Pipes Busy": {
+     "value": "19.49",
+     "unit": "%"
+    },
+    "One or More Eligible": {
+     "value": "72.17",
+     "unit": "%"
+    },
+    "Issued Warp Per Scheduler": {
+     "value": "0.72",
+     "unit": ""
+    },
+    "No Eligible": {
+     "value": "27.83",
+     "unit": "%"
+    },
+    "Active Warps Per Scheduler": {
+     "value": "2.85",
+     "unit": "warp"
+    },
+    "Eligible Warps Per Scheduler": {
+     "value": "1.23",
+     "unit": "warp"
+    },
+    "Warp Cycles Per Issued Instruction": {
+     "value": "3.95",
+     "unit": "cycle"
+    },
+    "Warp Cycles Per Executed Instruction": {
+     "value": "3.95",
+     "unit": "cycle"
+    },
+    "Avg. Active Threads Per Warp": {
+     "value": "31.52",
+     "unit": ""
+    },
+    "Avg. Not Predicated Off Threads Per Warp": {
+     "value": "31.02",
+     "unit": ""
+    },
+    "Avg. Executed Instructions Per Scheduler": {
+     "value": "3,538,868.37",
+     "unit": "inst"
+    },
+    "Executed Instructions": {
+     "value": "566,218,939",
+     "unit": "inst"
+    },
+    "Avg. Issued Instructions Per Scheduler": {
+     "value": "3,539,703.74",
+     "unit": "inst"
+    },
+    "Issued Instructions": {
+     "value": "566,352,598",
+     "unit": "inst"
+    },
+    "Block Size": {
+     "value": "128",
+     "unit": ""
+    },
+    "Function Cache Configuration": {
+     "value": "CachePreferNone",
+     "unit": ""
+    },
+    "Grid Size": {
+     "value": "938",
+     "unit": ""
+    },
+    "Registers Per Thread": {
+     "value": "70",
+     "unit": "register/thread"
+    },
+    "Shared Memory Configuration Size": {
+     "value": "65,536",
+     "unit": "byte"
+    },
+    "Driver Shared Memory Per Block": {
+     "value": "0",
+     "unit": "byte/block"
+    },
+    "Dynamic Shared Memory Per Block": {
+     "value": "16,896",
+     "unit": "byte/block"
+    },
+    "Static Shared Memory Per Block": {
+     "value": "0",
+     "unit": "byte/block"
+    },
+    "# SMs": {
+     "value": "40",
+     "unit": "SM"
+    },
+    "Stack Size": {
+     "value": "1,024",
+     "unit": ""
+    },
+    "Threads": {
+     "value": "120,064",
+     "unit": "thread"
+    },
+    "# TPCs": {
+     "value": "20",
+     "unit": ""
+    },
+    "Enabled TPC IDs": {
+     "value": "all",
+     "unit": ""
+    },
+    "Uses Green Context": {
+     "value": "0",
+     "unit": ""
+    },
+    "Waves Per SM": {
+     "value": "7.82",
+     "unit": ""
+    },
+    "Block Limit SM": {
+     "value": "16",
+     "unit": "block"
+    },
+    "Block Limit Registers": {
+     "value": "7",
+     "unit": "block"
+    },
+    "Block Limit Shared Mem": {
+     "value": "3",
+     "unit": "block"
+    },
+    "Block Limit Warps": {
+     "value": "8",
+     "unit": "block"
+    },
+    "Theoretical Active Warps per SM": {
+     "value": "12",
+     "unit": "warp"
+    },
+    "Theoretical Occupancy": {
+     "value": "37.50",
+     "unit": "%"
+    },
+    "Achieved Occupancy": {
+     "value": "35.60",
+     "unit": "%"
+    },
+    "Achieved Active Warps Per SM": {
+     "value": "11.39",
+     "unit": "warp"
+    }
+   },
+   "pb_tc2": {
+    "dram__bytes_read.sum": {
+     "value": "2,334,478,560",
+     "unit": "byte"
+    },
+    "l1tex__data_bank_conflicts_pipe_lsu_mem_shared.sum": {
+     "value": "5,447,478",
+     "unit": ""
+    },
+    "l1tex__t_bytes.sum": {
+     "value": "3,925,484,448",
+     "unit": "byte"
+    },
+    "smsp__inst_executed.sum": {
+     "value": "93,832,142",
+     "unit": "inst"
+    },
+    "smsp__sass_inst_executed_op_global_ld.sum": {
+     "value": "6,565,870",
+     "unit": "inst"
+    },
+    "smsp__sass_inst_executed_op_shared_ld.sum": {
+     "value": "112,500",
+     "unit": "inst"
+    },
+    "smsp__thread_inst_executed_per_inst_executed.ratio": {
+     "value": "25.20",
+     "unit": ""
+    },
+    "DRAM Frequency": {
+     "value": "4,998,424,820.48",
+     "unit": "hz"
+    },
+    "SM Frequency": {
+     "value": "599,995,383.09",
+     "unit": "hz"
+    },
+    "Elapsed Cycles": {
+     "value": "5,302,224",
+     "unit": "cycle"
+    },
+    "Memory Throughput": {
+     "value": "83.24",
+     "unit": "%"
+    },
+    "DRAM Throughput": {
+     "value": "83.24",
+     "unit": "%"
+    },
+    "Duration": {
+     "value": "8,837,088",
+     "unit": "ns"
+    },
+    "L1/TEX Cache Throughput": {
+     "value": "82.90",
+     "unit": "%"
+    },
+    "L2 Cache Throughput": {
+     "value": "21.15",
+     "unit": "%"
+    },
+    "SM Active Cycles": {
+     "value": "5,189,071",
+     "unit": "cycle"
+    },
+    "Compute (SM) Throughput": {
+     "value": "17.31",
+     "unit": "%"
+    },
+    "Local Memory Spilling Requests": {
+     "value": "0",
+     "unit": ""
+    },
+    "Local Memory Spilling Request Overhead": {
+     "value": "no data",
+     "unit": "%"
+    },
+    "Mem Busy": {
+     "value": "41.45",
+     "unit": "%"
+    },
+    "Max Bandwidth": {
+     "value": "83.24",
+     "unit": "%"
+    },
+    "L1/TEX Hit Rate": {
+     "value": "59.20",
+     "unit": "%"
+    },
+    "L2 Hit Rate": {
+     "value": "58.50",
+     "unit": "%"
+    },
+    "Mem Pipes Busy": {
+     "value": "17.31",
+     "unit": "%"
+    },
+    "One or More Eligible": {
+     "value": "11.38",
+     "unit": "%"
+    },
+    "Issued Warp Per Scheduler": {
+     "value": "0.11",
+     "unit": ""
+    },
+    "No Eligible": {
+     "value": "88.62",
+     "unit": "%"
+    },
+    "Active Warps Per Scheduler": {
+     "value": "3.81",
+     "unit": "warp"
+    },
+    "Eligible Warps Per Scheduler": {
+     "value": "0.15",
+     "unit": "warp"
+    },
+    "Warp Cycles Per Issued Instruction": {
+     "value": "33.53",
+     "unit": "cycle"
+    },
+    "Warp Cycles Per Executed Instruction": {
+     "value": "33.58",
+     "unit": "cycle"
+    },
+    "Avg. Active Threads Per Warp": {
+     "value": "25.20",
+     "unit": ""
+    },
+    "Avg. Not Predicated Off Threads Per Warp": {
+     "value": "24.70",
+     "unit": ""
+    },
+    "Avg. Executed Instructions Per Scheduler": {
+     "value": "586,450.89",
+     "unit": "inst"
+    },
+    "Executed Instructions": {
+     "value": "93,832,142",
+     "unit": "inst"
+    },
+    "Avg. Issued Instructions Per Scheduler": {
+     "value": "587,292.09",
+     "unit": "inst"
+    },
+    "Issued Instructions": {
+     "value": "93,966,735",
+     "unit": "inst"
+    },
+    "Block Size": {
+     "value": "128",
+     "unit": ""
+    },
+    "Function Cache Configuration": {
+     "value": "CachePreferNone",
+     "unit": ""
+    },
+    "Grid Size": {
+     "value": "938",
+     "unit": ""
+    },
+    "Registers Per Thread": {
+     "value": "92",
+     "unit": "register/thread"
+    },
+    "Shared Memory Configuration Size": {
+     "value": "65,536",
+     "unit": "byte"
+    },
+    "Driver Shared Memory Per Block": {
+     "value": "0",
+     "unit": "byte/block"
+    },
+    "Dynamic Shared Memory Per Block": {
+     "value": "16,384",
+     "unit": "byte/block"
+    },
+    "Static Shared Memory Per Block": {
+     "value": "0",
+     "unit": "byte/block"
+    },
+    "# SMs": {
+     "value": "40",
+     "unit": "SM"
+    },
+    "Stack Size": {
+     "value": "1,024",
+     "unit": ""
+    },
+    "Threads": {
+     "value": "120,064",
+     "unit": "thread"
+    },
+    "# TPCs": {
+     "value": "20",
+     "unit": ""
+    },
+    "Enabled TPC IDs": {
+     "value": "all",
+     "unit": ""
+    },
+    "Uses Green Context": {
+     "value": "0",
+     "unit": ""
+    },
+    "Waves Per SM": {
+     "value": "5.86",
+     "unit": ""
+    },
+    "Block Limit SM": {
+     "value": "16",
+     "unit": "block"
+    },
+    "Block Limit Registers": {
+     "value": "5",
+     "unit": "block"
+    },
+    "Block Limit Shared Mem": {
+     "value": "4",
+     "unit": "block"
+    },
+    "Block Limit Warps": {
+     "value": "8",
+     "unit": "block"
+    },
+    "Theoretical Active Warps per SM": {
+     "value": "16",
+     "unit": "warp"
+    },
+    "Theoretical Occupancy": {
+     "value": "50",
+     "unit": "%"
+    },
+    "Achieved Occupancy": {
+     "value": "47.57",
+     "unit": "%"
+    },
+    "Achieved Active Warps Per SM": {
+     "value": "15.22",
+     "unit": "warp"
+    }
+   }
+  },
+  "tensor": {
+   "pb_gather_fm": {
+    "sm__inst_executed_pipe_tensor.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "sm__inst_executed_pipe_tensor_op_hmma.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "sm__inst_executed_pipe_tensor_op_imma.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "0",
+     "unit": "%"
+    },
+    "sm__pipe_tensor_op_hmma_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "0",
+     "unit": "%"
+    },
+    "sm__pipe_tensor_op_imma_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "0",
+     "unit": "%"
+    },
+    "smsp__inst_executed_pipe_tensor.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "smsp__inst_executed_pipe_tensor_op_hmma.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "smsp__inst_executed_pipe_tensor_op_imma.sum": {
+     "value": "0",
+     "unit": "inst"
+    }
+   },
+   "pb_dense": {
+    "sm__inst_executed_pipe_tensor.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "sm__inst_executed_pipe_tensor_op_hmma.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "sm__inst_executed_pipe_tensor_op_imma.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "0",
+     "unit": "%"
+    },
+    "sm__pipe_tensor_op_hmma_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "0",
+     "unit": "%"
+    },
+    "sm__pipe_tensor_op_imma_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "0",
+     "unit": "%"
+    },
+    "smsp__inst_executed_pipe_tensor.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "smsp__inst_executed_pipe_tensor_op_hmma.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "smsp__inst_executed_pipe_tensor_op_imma.sum": {
+     "value": "0",
+     "unit": "inst"
+    }
+   },
+   "pb_tc": {
+    "sm__inst_executed_pipe_tensor.sum": {
+     "value": "12,600,000",
+     "unit": "inst"
+    },
+    "sm__inst_executed_pipe_tensor_op_hmma.sum": {
+     "value": "12,600,000",
+     "unit": "inst"
+    },
+    "sm__inst_executed_pipe_tensor_op_imma.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "16.06",
+     "unit": "%"
+    },
+    "sm__pipe_tensor_op_hmma_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "16.06",
+     "unit": "%"
+    },
+    "sm__pipe_tensor_op_imma_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "0",
+     "unit": "%"
+    },
+    "smsp__inst_executed_pipe_tensor.sum": {
+     "value": "12,600,000",
+     "unit": "inst"
+    },
+    "smsp__inst_executed_pipe_tensor_op_hmma.sum": {
+     "value": "12,600,000",
+     "unit": "inst"
+    },
+    "smsp__inst_executed_pipe_tensor_op_imma.sum": {
+     "value": "0",
+     "unit": "inst"
+    }
+   },
+   "pb_dense2": {
+    "sm__inst_executed_pipe_tensor.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "sm__inst_executed_pipe_tensor_op_hmma.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "sm__inst_executed_pipe_tensor_op_imma.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "0",
+     "unit": "%"
+    },
+    "sm__pipe_tensor_op_hmma_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "0",
+     "unit": "%"
+    },
+    "sm__pipe_tensor_op_imma_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "0",
+     "unit": "%"
+    },
+    "smsp__inst_executed_pipe_tensor.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "smsp__inst_executed_pipe_tensor_op_hmma.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "smsp__inst_executed_pipe_tensor_op_imma.sum": {
+     "value": "0",
+     "unit": "inst"
+    }
+   },
+   "pb_tc2": {
+    "sm__inst_executed_pipe_tensor.sum": {
+     "value": "12,600,000",
+     "unit": "inst"
+    },
+    "sm__inst_executed_pipe_tensor_op_hmma.sum": {
+     "value": "12,600,000",
+     "unit": "inst"
+    },
+    "sm__inst_executed_pipe_tensor_op_imma.sum": {
+     "value": "0",
+     "unit": "inst"
+    },
+    "sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "12.65",
+     "unit": "%"
+    },
+    "sm__pipe_tensor_op_hmma_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "12.65",
+     "unit": "%"
+    },
+    "sm__pipe_tensor_op_imma_cycles_active.avg.pct_of_peak_sustained_active": {
+     "value": "0",
+     "unit": "%"
+    },
+    "smsp__inst_executed_pipe_tensor.sum": {
+     "value": "12,600,000",
+     "unit": "inst"
+    },
+    "smsp__inst_executed_pipe_tensor_op_hmma.sum": {
+     "value": "12,600,000",
+     "unit": "inst"
+    },
+    "smsp__inst_executed_pipe_tensor_op_imma.sum": {
+     "value": "0",
+     "unit": "inst"
+    }
+   }
+  }
+ },
+ "finished_utc": "2026-12-11T23:04:43.177644+00:00",
+ "tests": {
+  "pytest_exit": 0,
+  "summary": "89 passed, 9 skipped in 46.94s"
+ }
+}

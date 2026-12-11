@@ -1,0 +1,454 @@
+% CSC 586F Final Report. Build with tectonic from report/ (python report/build_fr.py).
+% Numbers: report/data/fr_results.json. Its tensor-core, density and Nsight stages come from run 2 (Dec 11),
+% its stream stages from run 1 (same day, same code for those stages). Tables: generated/fr_tables.tex.
+% IR1 and IR2 numbers quoted in Section 3 come from report/data/ir1_results.json and ir2_results.json.
+\documentclass[sigconf,nonacm]{acmart}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+\newcommand{\TBD}[1]{\textcolor{red}{\textbf{TBD\if\relax\detokenize{#1}\relax\else: #1\fi}}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\file}[1]{{\urlstyle{tt}\nolinkurl{#1}}}
+
+\settopmatter{printfolios=true}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\emergencystretch=1.5em
+\raggedbottom
+
+\begin{document}
+
+\title{Pseudo-Bulk RNA-seq Generation on the GPU}
+\subtitle{CSC 586F Final Report, Group 19}
+\author{Jason Thomo}
+\affiliation{%
+  \institution{University of Victoria}
+  \city{Victoria}
+  \state{BC}
+  \country{Canada}}
+\email{jthomo@uvic.ca}
+
+\begin{abstract}
+This term I moved the generation of pseudo-bulk RNA-seq profiles, the product $PB = S X^{\top}$ of a 0/1
+cell-selection matrix and a sparse gene-by-cell matrix, from a 17-minute R script to a T4 GPU. Interim
+Report 1 built a gather kernel that runs in a few milliseconds, and Interim Report 2 profiled it, moved its
+data layout to the GPU and made the kernel 1.2 to 1.8 times faster. This report scales the work out and up.
+Scaling out, I split the layout into a part that depends only on the data, prepared once, and a part that
+depends on the pseudo-bulk draw, rebuilt on the device block by block as the data streams in. With two CUDA
+streams the pipeline is 1.1 to 1.2 times faster than copying everything first and runs within 5 to 10\% of the
+PCIe bound, and with small blocks it needs 3 to 27 MB of device memory instead of up to 1.6 GB, whatever the input size. Scaling up, I recast each
+donor's sum as a dense matrix product on the tensor cores with WMMA, kept FP32 accuracy by splitting each
+value into two FP16 halves, and measured the opportunity cost. The tensor cores beat the same dense algorithm on CUDA cores by 1.2 to 3.3 times, cutting its
+instructions six-fold, but the best sparse kernel stays 2.8 to 5 times faster at every density from 2 to 32\%.
+Nsight shows why: the tensor pipe is busy 16\% of the time, and the kernel's cost is moving sparse data into dense
+tiles, which costs about four times more per nonzero than the whole sparse kernel does.
+Code: \url{https://github.com/jasont7/pbulk-cuda}.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Single-cell RNA sequencing gives a sparse gene-by-cell matrix. A \emph{pseudo-bulk} sums the expression of
+a set of cells to imitate a bulk tissue sample. Pseudo-bulks are the standard test data for cell-type
+deconvolution~\cite{avilacobos2020} and the standard way to run differential expression across
+donors~\cite{squair2021,crowell2020}. My research pipeline builds 900 of them from 14,378 genes by 241,924
+cells of 30 donors with an R script that takes about 17 minutes and 48 GB of memory on the Narval cluster, and it
+draws many such sets from the same data. That is why I chose the problem: it is my own bottleneck, it is
+data-parallel across genes and donors, and its output is small next to its input.
+
+The term had three milestones. Interim Report 1 (IR1) wrote two kernels. \code{pb\_scatter} adds each
+selected nonzero into the output with atomics. \code{pb\_gather} reorders the data so that one warp owns one
+(gene, donor) segment and keeps one register accumulator per pseudo-bulk. Interim Report 2 (IR2) profiled
+gather and found two limits: a host-side layout step took 93\% of the pipeline, and the kernel was bound by
+on-chip work. It moved the layout to the GPU (5.2$\times$ end to end on medium), replaced a 160-shuffle
+reduction by a 31-shuffle reduce-scatter and fused the mask lookup into the stream (1.2 to 1.8$\times$ on the
+kernel), and showed that a 3.3$\times$ cut in arithmetic runs 2$\times$ \emph{slower} when it pushes
+accumulators out of registers.
+
+This report is the third milestone. Its goal is to use the GPU fully, by scaling out to inputs bigger than
+device memory and scaling up onto the tensor cores. The contributions are:
+\begin{itemize}
+\item A split of the IR2 layout into a data-only part and a per-draw part, so that the per-draw part can be
+rebuilt on the device as blocks of genes arrive (Section~\ref{sec:out}).
+\item A streamed pipeline on that split that runs at the PCIe bound with a device footprint that does not
+grow with the data, measured up to the shape of the real dataset (Section~\ref{sec:exp-out}).
+\item A tensor-core formulation of the per-donor sum with an exact 0/1 operand and a two-half split that
+keeps FP32 accuracy, two WMMA kernels, CUDA-core twins that do the same dense work, and a density sweep that
+measures the opportunity cost against the best sparse kernel (Sections~\ref{sec:up} and~\ref{sec:exp-up}).
+\end{itemize}
+All data is synthetic with the real shape, and all timings are on one Colab T4.
+
+\section{Background}
+\label{sec:bg}
+
+\paragraph{The problem.} There are $G$ genes, $C$ cells and $D$ donors, and each cell belongs to one donor.
+$X$ is a sparse $G \times C$ matrix of CPM values with $N$ nonzeros and density $\rho = N/(GC)$. Each donor gets
+$K$ pseudo-bulks, $P = DK$ in total. The 0/1 selection matrix $S$ ($P \times C$) has $S[p,c] = 1$ when cell
+$c$ is in pseudo-bulk $p$, and row $p = dK + k$ only selects cells of donor $d$. Pseudo-bulk $k$ of donor $d$
+draws a ratio $r_{dk} \sim U(0.3, 1)$ and takes $\lfloor r_{dk} n_d \rfloor$ of the donor's $n_d$ cells. The
+output is
+\begin{equation}
+PB[p,g] = \sum_{c\,:\,S[p,c]=1} X[g,c],
+\label{eq:pb}
+\end{equation}
+with each row then scaled to sum to $10^6$. The real shape is $G = 14{,}378$, $C = 241{,}924$, $D = K = 30$.
+Because $S$ is block diagonal by donor, the product splits into $D$ independent products
+$PB_d = M_d X_d^{\top}$, where $M_d$ is the $K \times n_d$ 0/1 block of $S$ for donor $d$ and $X_d$ holds the
+donor's columns of $X$. The genes are independent too: column $g$ of $PB$ only reads row $g$ of $X$.
+
+\paragraph{The hardware.} The Tesla T4 (Turing, sm\_75) has 40 SMs with 2,560 CUDA cores and 320 tensor cores, 16 GB of GDDR6 at
+320 GB/s, and a PCIe 3.0 x16 link to the host. NVIDIA rates it at 8.1 TFLOPS in FP32 and 65 TFLOPS in mixed
+precision, FP16 inputs with FP32 accumulation~\cite{t4datasheet}. CUDA exposes the tensor cores to a warp through the WMMA API:
+the warp loads tiles of $A$ and $B$ into opaque \emph{fragments} and \code{mma\_sync} computes
+$C \leftarrow AB + C$. For FP16 on sm\_75 the tile shapes ($M \times N \times K$) are $16\times16\times16$,
+$32\times8\times16$ and $8\times32\times16$~\cite{cudaguide}. Pointers passed to fragment loads must be
+256-bit aligned.
+
+\section{The baseline from IR1 and IR2}
+\label{sec:base}
+
+\paragraph{IR1.} \code{build\_donor\_layout} sorts cells by donor, stores $X$ by gene (CSR), and records
+\code{seg\_ptr}$[gD+d]$, the start of the nonzeros of gene $g$ that belong to donor $d$. $S$ becomes one
+32-bit \code{mask} per cell, with bit $k$ set when the cell is in pseudo-bulk $k$ of its donor. Gather gives
+one warp to each of the $GD$ segments. Lane $l$ reads nonzeros $l, l+32, \dots$, and for each of 32
+accumulators adds the value if bit $k$ of \code{mask[col[i]]} is set. This is the CSR-vector mapping of Bell and
+Garland~\cite{bell2008,bell2009}, with $K$ outputs per row. Gather was 5 to 40 times faster than scatter as a
+kernel, but end to end on medium (16 M nonzeros) it took 548 ms against scatter's 60 ms, because the host
+layout took 511 ms.
+
+\paragraph{IR2.} Profiling showed the kernel bound by the SM and L1 (76\% and 86\% of peak) with DRAM at
+29\%. Three ideas followed. \emph{Idea 1} built the layout on the GPU from data-parallel primitives (a prefix
+sum, binary searches, the cuSPARSE transpose), 13 to 15 times faster than on the host, which took the medium
+pipeline from 670 to 130 ms. \emph{Idea 3} stored the mask of each nonzero's cell next to its value
+(\code{mval}), which removed the dependent lookup and cut the L1 bytes from 656 to 269 MB, and replaced the
+160-shuffle reduction by a recursive-halving reduce-scatter of 31 shuffles. The resulting
+\code{pb\_gather\_fm} was 1.84$\times$, 1.42$\times$ and 1.21$\times$ faster than gather on the three sizes,
+and on large it ran at 82\% of DRAM throughput, within 1.5$\times$ of the memory roof. A first version spilled
+its accumulators to local memory and was 4 to 5$\times$ slower until each halving step became a template on a
+compile-time offset. \emph{Idea 2} computed large pseudo-bulks as a total minus their complement, which cut
+the adds per nonzero from 32 to 9.7. It ran at 0.51 to 0.87$\times$ the speed of gather, because its
+accumulators lived in shared memory (occupancy 84\% to 34\%, 21.6 M bank conflicts) and a warp waits for its
+slowest lane. cuSPARSE's general SpGEMM was 210 to 270 times slower than the fused kernel. Two lessons carry
+into this report: a cut in work only pays if the accumulators stay in registers, and once the layout was on
+the GPU the pipeline was bound by moving data to the device (57 ms of the 130), not by the kernel (1.2 ms).
+
+\paragraph{Baseline for this report.} \code{pb\_gather\_fm} is the best CUDA-core kernel and the reference
+for the tensor-core work. The one-shot pipeline (copy everything, then compute) is the reference for the
+streamed one.
+
+\section{Ideas}
+\label{sec:ideas}
+
+\subsection{Scale out: inputs bigger than device memory}
+\label{sec:out}
+
+\paragraph{Evidence.} The IR2 layout keeps all of $X$ on the device: 8 bytes per nonzero in the fused form,
+plus the build's temporaries, which IR2 measured at 136 MB of raw input for 16 M nonzeros. The R pipeline
+needs 48 GB on the cluster. A synthetic matrix with the real shape at 4\% density already has 139 M nonzeros, 1.1 GB on the host and 1.6 GB
+on the device in the one-shot pipeline (Table~\ref{tab:stream}). Real single-cell data
+keeps growing in cells, and a set of 30 donors is small for an atlas, so the footprint must not grow with the data. The second piece of
+evidence is the gap between the two links. Measured on the T4, pinned host-to-device copies run at
+12.3 GB/s and pageable ones at 4.3 to 4.7 GB/s, while the fused kernel consumes its input at about 110 GB/s (128 MB in 1.2 ms on medium). The
+kernel is about 9 times faster than the link that feeds it, so a pipeline that copies first and computes
+second spends almost all its time copying, and the kernel can hide entirely behind the copy of the next block.
+
+\paragraph{Idea.} The genes are independent, so $PB$ can be computed one block of genes at a time, and
+the blocks can be pipelined: while block $i$ is computed, block $i+1$ is copied in and block $i-1$ is copied
+out, on separate CUDA streams with page-locked host buffers~\cite{cudaguide}. The question is what must
+travel with each block. The IR2 layout mixes two kinds of work. Sorting cells by donor and storing $X$ by gene
+depends only on $X$. The masks, \code{seg\_ptr} and \code{mval} depend on the draw $S$. Since a study draws
+many pseudo-bulk sets from the same $X$, I split them. $X$ is prepared once on the host into a gene-major
+CSR with cells in donor order. Per draw, only the 32-bit mask of each cell (4 bytes a cell, 1 MB at the real
+shape) goes to the device and stays there. Each block of genes then travels as its CSR rows (8 bytes per
+nonzero and 8 per gene), and two small kernels rebuild that block's part of the IR2 layout on the device: one thread per (gene, donor) pair finds the
+segment start by binary search over the row, which works because cells are numbered donor by donor, and one
+thread per nonzero writes \code{mval}. \code{pb\_gather\_fm} then runs unchanged on the block. Device memory
+is the masks plus a fixed buffer per stream, whatever the size of $X$.
+
+\paragraph{Expected gain.} With $B$ blocks and enough streams, the time approaches the copy time plus one
+block of kernel and one block of copy-out, so about $T_{\mathrm{H2D}}(1 + 1/B)$ when the copy dominates,
+against $T_{\mathrm{H2D}} + T_{\mathrm{kernel}} + T_{\mathrm{D2H}}$ one-shot. The kernel and the copy back are
+10 to 15\% of the one-shot time on these sizes, so I expected 1.1 to 1.2$\times$ over one-shot, and
+2.5$\times$ more from pinning the host memory where the old pipeline used pageable arrays. The real benefit is the flat
+footprint: the same code runs on inputs of any size.
+
+\paragraph{Multi-GPU} The same split gives a multi-GPU version for free: each device takes a range of
+genes, keeps its own copy of the masks, and writes its own columns of $PB$. There is no communication
+between devices, so the speedup is limited by how the host's PCIe lanes are shared. On a node where each
+GPU has its own x16 link the copy time divides by the number of GPUs. Behind a shared PCIe switch it does
+not. Colab gives one GPU, so I implemented and measured streams, the rubric's single-GPU form of scale-out,
+and leave the multi-GPU run for a node with several devices.
+
+\subsection{Scale up: tensor cores}
+\label{sec:up}
+
+\paragraph{Idea.} The block structure turns each donor's sum into a matrix product, $PB_d = M_d X_d^{\top}$,
+with $M_d$ the $K \times n_d$ 0/1 group matrix. Tile it for WMMA with $M = 32$ pseudo-bulks
+($K \le 32$), $N = 8$ genes and $K = 16$ cells: a warp owns one donor and 32 genes, holds four $32 \times 8$
+FP32 accumulator fragments, and walks the donor's cells in windows of 32. For each window it builds the dense
+$32 \times 32$ tile of $X_d$ (cells by genes) in shared memory from the sparse layout, takes the matching
+$32 \times 32$ block of $M_d$, and issues the tensor-core products. Two facts make this exact enough.
+$M_d$ is 0/1, so it is exact in FP16. $X$ is not: CPM values have 24 significant bits in FP32 and 11 in FP16. So
+each value $v$ is split as $v = h + \ell$ with $h = \mathrm{fp16}(v)$ and $\ell = \mathrm{fp16}(v - h)$, and
+both halves go through the tensor cores into the same FP32 accumulator. Since $M_d$ is exact, the
+products are exact and only the 22-bit representation of $v$ and the FP32 accumulation round, close to FP32
+SpMV. This is the split Markidis et al.\ proposed for tensor-core GEMM~\cite{markidis2018} and Ootomo and Yokota refined~\cite{ootomo2022}. Here it costs two products, not the three or
+four a general GEMM needs, because one operand is exact. Values are scaled by a power of two so that $h$ cannot overflow FP16's
+maximum of 65,504 (single CPM values reach $6 \times 10^5$ in the synthetic data), and the scaling is undone on output.
+
+\paragraph{Opportunity cost.} The tensor cores do dense work. Per nonzero, the fused kernel does 32 masked
+adds on CUDA cores, about 64 instructions with the selects. The tensor-core version does
+$2 \times 32 \times 2 = 128$ FLOPs for \emph{every} element of $X$, zero or not (two halves, 32 pseudo-bulks,
+a multiply and an add). At the rated peaks (65 TFLOPS against 4.1 T instructions per second on the CUDA cores)
+the two break even at a density of about
+\begin{equation}
+\rho^{*} = \frac{128 / 65\,\mathrm{T}}{64 / 4.1\,\mathrm{T}} \approx 12.6\%.
+\end{equation}
+Below that the CUDA cores should win even if the tensor cores ran at peak. My synthetic data has 8\%
+density, typical of single-cell data, which is the honest case against this idea. Two more costs fall on the
+tensor-core side and not on the CUDA-core side: building dense tiles from a sparse layout (zeroing them and
+scattering the nonzeros into shared memory) and the lower occupancy that shared tiles cause. The CUDA cores
+are also busy in the tensor-core kernel, building those tiles, so the two units do not simply add up. In return the dense
+product has no dependent loads and no per-segment reduction, the two costs IR2 fought. So I expected the
+tensor cores to clearly beat the same dense algorithm on CUDA cores, which is the direct measure of what they buy, and
+to lose to the sparse kernel at 8\% density, with a crossover somewhere above $\rho^{*}$ once tile building is
+counted. The experiment that tests this is a density sweep with the four kernels side by side.
+
+\paragraph{Evidence from the literature.} Tensor cores have been used beyond GEMM by recasting the problem
+as small matrix products. Dakkak et al.\ ran reductions and scans on them by multiplying with constant
+all-ones and triangular matrices~\cite{dakkak2019}, which is close to this problem: $M_d$ is a 0/1 matrix and
+each output is a masked sum. TC-GNN feeds sparse graph aggregation to the tensor cores by condensing sparse
+rows into dense tiles first~\cite{wang2023tcgnn}, the same tile-building step as here, and its gains depend on
+how densely that condensing packs the tiles. Gale et al.\ showed that sparse kernels on CUDA cores can beat dense matrix
+products at the moderate sparsity of pruned neural networks, 70 to 90\% zeros~\cite{gale2020}, that is, 10 to
+30\% density, which brackets my $\rho^{*}$. The lesson on tensor cores in this course made the same point with an image convolution: the
+problem has to be made to look like a matrix product, and that reshaping has a cost~\cite{csc586f}.
+
+\paragraph{RT cores.} The T4's RT cores are only reachable through ray-tracing APIs such as OptiX, and they accelerate ray
+traversal of a bounding-volume hierarchy~\cite{zhu2022rtnn}. Problems that map onto them, like neighbour
+search~\cite{zhu2022rtnn}, have a geometric query at their core. A masked sum has none. Recasting it as ray
+casting would spend each RT-core operation on bookkeeping, while one RT core has to match the throughput of
+about 256 CUDA cores to pay for its die area~\cite{csc586f}. Even for $k$NN, a problem RT cores suit, CLOVER
+found RT-core methods uncompetitive with a CUDA-core graph method at high query volume~\cite{kamel2025}. I
+did not pursue RT cores.
+
+\section{Implementation}
+\label{sec:impl}
+
+{\sloppy The new kernels are compiled with nvcc through CuPy's \code{RawModule}, because WMMA needs
+\code{<mma.h>}~\cite{okuta2017}. They live in the file \file{pbulk/kernels\_fr.cu}. Host code is in
+\file{pbulk/fr.py} for NumPy and \file{pbulk/gpu\_fr.py} for CuPy. The harness is \file{bench/fr.py}.
+The IR1 and IR2 kernels are unchanged. NumPy models of the block layout and of the tensor-core algorithm,
+FP16 rounding included, are tested against the IR2 layout and a float64 reference. These 25 tests are in
+\file{tests/test\_fr.py}, and the notebook runs them with the other 73 before any timing.\par}
+
+\paragraph{The streamed pipeline.} \code{sorted\_csr} prepares $X$ once on the host. A \code{Streamer} owns
+$s$ CUDA streams, each with device buffers sized for the largest block, and page-locked host copies of the
+CSR arrays and of the output. For block $i$ on stream $i \bmod s$ it issues three asynchronous copies in
+(row pointers, cell indices, values), \code{chunk\_seg} (one thread per gene and donor, a binary search for
+\code{donor\_start}$[d]$ in the row), \code{chunk\_mval} (one thread per nonzero), \code{pb\_gather\_fm},
+and one strided copy out with \code{cudaMemcpy2DAsync} that writes the block's columns straight into the
+host output. Work on one stream runs in order, so a slot's buffers are reused only after its previous block is
+done, and the host never synchronises inside the loop. The output is normalised on the host at the end.
+
+\paragraph{Tensor cores, v1.} \code{pb\_tc} gives each warp one donor and 32 genes, so lane $j$ owns gene
+$g_0 + j$ and walks that gene's segment for the donor. For each window of 32 cells the warp zeroes its two
+FP16 tiles (the $h$ and $\ell$ halves, 32 cells by 32 genes), each lane scatters its gene's nonzeros in the window, the lanes
+build the $32 \times 32$ FP16 group tile from the cells' masks, and the warp issues 16
+\code{m32n8k16} products: two $K$-steps of 16 cells, four gene fragments, two halves. The B tiles are stored as four
+$32 \times 8$ blocks, one per fragment, so every fragment pointer is 256-bit aligned. At the end the
+accumulators go through shared memory, because $K = 30$ rows must not spill into the next donor's rows of
+$PB$. \code{pb\_dense} is its CUDA-core twin: the same windows and the same tile building in FP32, and each lane then does the 32
+masked adds per cell of the window, zeros included. \code{nvcc} reports 93 registers for \code{pb\_tc} and 66 for
+\code{pb\_dense}, with no spills.
+
+\paragraph{Tensor cores, v2.} The v1 profile (Section~\ref{sec:exp-up}) showed the tile building, not the
+products, as the cost. \code{pb\_tc2} and its twin \code{pb\_dense2} change three things. (1) A lane loads
+its next eight nonzeros at once and keeps those in the window, so eight independent loads overlap instead of
+one dependent load per nonzero. Because a lane's cells are sorted, the kept ones are a prefix. (2) The tiles are
+zeroed once, and after the products each lane clears only the cells it wrote, tracked in a 32-bit word,
+about 2.5 stores per window at 8\% density instead of 32. (3) The group matrix is built once per draw by
+\code{build\_abits} as an FP16 array in global memory, cell-major with 32 entries a cell, and loaded straight
+into the A fragment in column-major order. Every window start is then 64-byte aligned, the array is 64 bytes a cell (3.2 MB on medium, inside the
+T4's 4 MB L2), and windows that run past a donor's last cell are harmless because the B tile is zero there. Shared
+memory falls from 6 to 4 KB per warp.
+
+\section{Experiments}
+\label{sec:exp}
+
+\input{generated/fr_tables.tex}
+
+\paragraph{Setup.} Two Colab sessions on a Tesla T4 (CUDA through CuPy 14.0.1, an Intel Xeon at 2.0 GHz),
+both on Dec 11, ran \file{notebooks/fr\_colab.ipynb} and \file{notebooks/fr2\_colab.ipynb}. Each carries a
+snapshot of the code and runs the unit tests (89 passed, 9 skipped for lack of an emulator compiler) before
+\file{bench/fr.py}. Run 1 measured the streams and the v1 tensor-core kernels. Run 2 repeated the kernel
+stages with the v2 kernels added, and every kernel number below is from run 2. The sizes are those of IR1 and
+IR2: small (2,000 genes by 20,000 cells), medium (4,000 by 50,000) and large (8,000 by 120,000), at 8\%
+density, plus \emph{xl}, the real shape (14,378 by 241,924) at 4\% density, which is the most a 12.7 GB Colab
+host can generate. All have $D = K = 30$. Kernel times are CUDA-event medians of three trials of ten launches.
+Pipeline times are wall-clock medians of three runs after a warm-up. Every output was compared with a float64
+reference before it was timed: all genes on medium, 256 random genes on large and 128 on xl.
+
+\subsection{Scale out: the streamed pipeline}
+\label{sec:exp-out}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fr_timeline.pdf}
+\caption{CUDA-event timeline of the streamed pipeline on large, 32 blocks on 3 streams. Each bar is one block's
+copy in, its three kernels and its copy out. The copies in of different streams overlap in time on the plot
+because they are queued, but the T4 has one copy engine per direction, so they run one after another; the
+kernels and copies out fit in the gaps.}
+\label{fig:timeline}
+\end{figure*}
+
+\paragraph{Correctness.} Every configuration on every size produced output bit-identical to the one-shot
+run, as it should, since each (gene, donor) segment is summed in the same order, and the largest relative error against
+float64 was $1.8 \times 10^{-7}$.
+
+\paragraph{Speed.} Table~\ref{tab:stream} has the full grid. Pinning the host memory alone makes the one-shot
+pipeline 2.4 to 2.7$\times$ faster (37.6 to 13.8 ms on medium, 266 to 108 ms on xl), as the measured bandwidths
+(12.3 against 4.3 to 4.7 GB/s) predict. Streaming then gains another 1.13 to 1.21$\times$ with two streams:
+11.4 ms on medium, 52.5 ms on large and 94.5 ms on xl, against 13.8, 59.4 and 107.6 ms one-shot. That is inside
+the 1.1 to 1.2$\times$ I estimated, and it puts the pipeline at 1.10, 1.05 and 1.05 times the PCIe bound
+(the input bytes over the pinned bandwidth: 10.4, 49.8 and 90.1 ms). The kernels alone take 1.8, 7.5 and 15.5 ms with
+the data already on the device, so they are 13 to 14\% of the one-shot time, and Figure~\ref{fig:timeline} shows
+them hidden under the copies. The pipeline is bound by PCIe, and no kernel optimisation can make it faster.
+
+\paragraph{Memory.} The device footprint no longer depends on the data. On xl the one-shot pipeline
+allocates 1,644 MB. With 128 blocks on two streams the streamed one allocates 27 MB, 61 times less, and is still
+faster than one-shot (97.7 against 107.6 ms). The masks are 1 MB of that, and the rest is two buffers of one block
+each. An input ten or a hundred times larger would use the same buffers with proportionally more blocks. On a 16 GB T4 the one-shot pipeline would fail at roughly ten times the xl size. I could not run such an input
+because the Colab host has 12.7 GB of memory, so this claim rests on the flat footprint measured across three sizes
+that grow by 9$\times$, not on a run.
+
+\paragraph{Streams and block size.} Two streams are enough: a third is 4 to 12\% \emph{slower} on every size.
+The T4 has one copy engine per direction, so the copies in run one at a time whatever the number of streams, and
+two streams already let a block's kernels and copy out run during the next block's copy in. A third stream only
+adds a queued copy that competes with the copies out. One stream with 8 blocks is no faster than one-shot,
+as expected with nothing to overlap. Small blocks cost little: 128 blocks are 3\% slower than 8 on xl with two
+streams, which is the price of 16 times more launches and smaller copies.
+
+\paragraph{Against the earlier pipelines.} Per draw, the streamed pipeline needs the masks (23 ms on the host
+for medium, from $S$) and the stream (11.4 ms), 35 ms in all, against 130 ms for IR2's pipeline with the
+layout on the GPU and 62 ms for scatter. This comparison favours the new pipeline because it does not count the
+one-time preparation of $X$ (314 ms on medium, on the host). That preparation is a property of the data, done once per dataset, while the
+other pipelines repeat their uploads and layout work for every draw, so for a study that draws many
+pseudo-bulk sets from one dataset it is the right comparison.
+
+\subsection{Scale up: tensor cores}
+\label{sec:exp-up}
+
+\paragraph{Correctness and precision.} All six kernels passed on every size and density. The largest relative
+error of the tensor-core kernels is $4.5 \times 10^{-6}$ (Table~\ref{tab:tc}), against $1.9 \times 10^{-7}$
+for the fused kernel and $1.6 \times 10^{-6}$ for the dense twins, which add in a different order. The split is
+what makes this possible. On a small instance (400 genes by 8,000 cells) the NumPy model of the kernel gives a maximum relative error of
+$4.4 \times 10^{-4}$ with the FP16 half alone and $1.2 \times 10^{-7}$ with both halves, so the second product
+buys more than three decimal digits for a doubling of the tensor-core work.
+
+\paragraph{Tensor cores against the same work on CUDA cores.} Table~\ref{tab:tc} answers the rubric's question
+directly: the tensor-core kernel is faster than the same dense algorithm without tensor cores, 1.28, 1.72 and
+1.53 times on the three sizes, and 1.19 to 3.26 times across the density sweep (Table~\ref{tab:density}). The
+one exception is small, where the v2 twin is 4\% faster than v1 on tensor cores. Nsight (Table~\ref{tab:ncu})
+shows where the gain comes from. The dense twin executes 551 M instructions, almost all of them the 32 masked adds per
+cell and gene, and is SM-bound (72\%). The tensor-core kernel does the same arithmetic in 12.6 M tensor-pipe
+instructions and executes 92 M instructions in all, six times fewer. Its SM throughput is only 28\%, so it is not
+limited by issue but by latency, and that latency is in building the tiles.
+
+\paragraph{Tensor cores against the sparse kernel.} The fused sparse kernel is 3.2 to 5.0 times faster than the
+tensor-core one on the three sizes, and the gap does not close with density: it is 2.8$\times$ at 2\% and
+3.6$\times$ at 32\% (Table~\ref{tab:density}, Figure~\ref{fig:density}). My estimate predicted a crossover above
+$\rho^{*} \approx 12.6\%$, so it was wrong, and the sweep says why. Fitting each kernel's time as a fixed part plus a part
+per nonzero (a line through the 2\% and 32\% points, which fits the middle three within 9\%), the fused kernel costs 0.58 ms plus 0.040 ms per million nonzeros, and the tensor-core kernel 1.44 ms
+plus 0.153 ms per million. The fixed part is the dense work: zeroing and filling tiles for every cell and gene, and
+the products. The per-nonzero part is the scatter of each nonzero into a shared tile, and it costs 3.8 times what
+the fused kernel spends on a nonzero in total. The estimate counted the dense products and ignored the conversion. Nsight on medium
+agrees. The tensor pipe is active 16\% of the time. Achieved occupancy is 24\%, because each warp's 6 KB of tiles
+and 93 registers allow two blocks per SM. The scatter into the tiles causes 13.1 M shared-memory bank conflicts, since lanes write
+cells at data-dependent rows. Each window waits on a chain of dependent loads, one per nonzero of the lane's gene. And L1 runs at 73\%. So the
+tensor cores sit idle while the CUDA cores of the same SM build the tiles.
+
+\paragraph{The v2 attempt.} The three v2 changes targeted those costs, and two of them backfired (Table~\ref{tab:tc}).
+v2 is 2.0 to 2.2 times \emph{slower} than v1 on medium and large. Occupancy doubled as planned (24 to 48\%),
+and bank conflicts fell from 13.1 to 5.4 M, but DRAM reads rose from 306 MB to 2.3 GB and DRAM throughput to 83\%:
+the kernel became memory-bound. Two of the changes moved work from registers and shared memory into the memory system.
+Loading eight nonzeros ahead means each window reloads the entries the previous window loaded but did not use, and
+with every lane on a different gene those lines do not stay in L1 (L1 traffic rose from 1.3 to 3.9 GB). Reading the
+group matrix from global memory costs 2 KB per window per warp, about 400 MB on medium, where building it from 32
+masks costs 128 bytes. The same batching in the dense twin raised its DRAM reads from 0.7 to 1.3 GB without changing its
+time, since it is SM-bound. The useful change was the selective zeroing, which I would keep in a v3 with the group matrix
+built in shared memory again and a batch of two to four nonzeros.
+
+\paragraph{The precomputation costs.} The group matrix for v2 takes 0.06 ms to build on medium and
+\code{mval} for the fused kernel 1.0 ms, as much as the fused kernel itself. In the streamed pipeline \code{mval}
+is built per block on the device, and Table~\ref{tab:stream} includes it.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fr_density.pdf}
+\caption{Kernel time against the density of $X$ on the medium shape (log scales).}
+\label{fig:density}
+\end{figure}
+
+\section{Discussion}
+\label{sec:disc}
+
+\paragraph{What the term's measurements say.} Each milestone moved the bottleneck, and each time the new
+bottleneck was data movement, not arithmetic. In IR1 the kernel was 1.7 ms and the host layout 511 ms. In IR2 the
+layout moved to the GPU and the upload of the data became the largest stage. In this report the streamed pipeline
+reaches the PCIe bound, so on a T4 the kernel can be made arbitrarily fast without changing the end-to-end time by more
+than 15\%. The remaining lever on a single GPU is the number of bytes sent per nonzero. Eight bytes (a 32-bit cell index
+and an FP32 value) could become six by sending the cell index as a 16-bit offset within its donor, which fits whenever
+every donor has fewer than 65,536 cells, as in the synthetic data (about 8,000 per donor at the real shape).
+Beyond that, more links: the multi-GPU version of Section~\ref{sec:out} divides the copy time by the number of devices on a node
+where each has its own link.
+
+\paragraph{When to use the tensor cores here.} The tensor cores pay for the dense work they are given, as the
+comparison with the dense twins shows, but this problem gives them the wrong work. At 2 to 32\% density, more than two thirds
+of every tile is zeros that must be written, multiplied and cleared, and getting the nonzeros into the tile costs more
+than the sparse kernel's whole treatment of them. This matches TC-GNN's observation that tile condensing decides
+whether sparse aggregation gains on tensor cores~\cite{wang2023tcgnn} and Gale et al.'s finding that moderate sparsity favours
+CUDA-core kernels~\cite{gale2020}. Two changes would make the tensor cores worth it. The first is a denser
+operand. If cells were reordered within each donor so that the nonzeros of a gene cluster (by expression program or cell type),
+some windows would become dense and could go to the tensor cores while the rest stay on the sparse kernel, a hybrid
+in the spirit of the binning in ACSR~\cite{ashari2014}. The second is a different split of the work. In the current kernel the
+32 lanes of a warp build the tile and then wait for the products. With warp specialisation, some warps would build tiles while others
+multiply, so tile building would overlap the tensor-core work. Neither changes the per-nonzero cost
+of the scatter, which is the measured limit, so I would expect the sparse kernel to stay ahead on real single-cell data, which is
+about as sparse as my synthetic data.
+
+\paragraph{Opportunity cost, measured.} The rubric asks for the cost of not using the CUDA cores. The CUDA cores are
+not idle in the tensor-core kernel. They do all of the tile building, at 28\% SM throughput, and the tensor pipe works 16\% of the time. The fused kernel keeps the
+same CUDA cores 73\% busy on useful adds. So the cost of moving this problem to tensor cores is the CUDA-core throughput lost to
+tile building, 2.8 to 5 times the run time, and not the idle tensor cores of the sparse kernel.
+
+\paragraph{Limitations.} All data is synthetic, with uniform nonzeros per cell and uniform donors. Real data has
+uneven donors and genes, which will make segments uneven, and that affects the sparse kernel more than the tile-based one. The xl input is the real shape
+at half the synthetic density, which was the most the Colab host could generate, and no run exceeded device memory. Every timing is
+on one T4, under Colab, where the CPU and the PCIe link are shared with other tenants. Nsight locks the SM clock at 585 MHz, so its durations are
+longer than the event timings.
+
+\section{Conclusion}
+
+Over three milestones the pseudo-bulk computation went from a 17-minute R script to a GPU pipeline
+whose kernel takes about a millisecond per 16 million nonzeros and whose end-to-end time is the time to send the data over PCIe. IR1
+found the data layout that gives each warp independent work. IR2 moved that layout to the GPU and made the kernel
+use registers and shuffles well, after learning that a cut in work which pushes accumulators out of registers is a
+loss. This report separated the per-dataset from the per-draw work, which let the data stream through the device
+in a device footprint that does not grow with the data (13 to 104 MB with 32 blocks, 3 to 27 MB with 128), at 1.05 to
+1.17 times the PCIe bound, up to the shape of the real data. It also put the
+computation on the tensor cores, exactly and correctly, and measured that they beat the same dense work on CUDA cores
+by up to 3.3 times but lose to the sparse kernel by 2.8 to 5 times, because turning sparse data into dense tiles costs
+more than the products save. For this problem, then, scaling out was the step that mattered. The tensor cores showed
+what a fair test of a scale-up idea looks like: a twin that does the same work, a sweep over the input property the estimate
+depends on, and a profile that explains the gap.
+
+\paragraph{Reproducing.} Two notebooks in \file{notebooks/}, \file{fr\_colab.ipynb} (run 1) and \file{fr2\_colab.ipynb}
+(run 2), run everything on a Colab T4 from a code snapshot. \file{report/fr\_tables.py} turns the results into the tables and figures of this report.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\end{document}
