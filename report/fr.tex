@@ -253,7 +253,8 @@ checked against float64 on the GPU in every benchmark run. These 25 tests are in
 
 \begin{algorithm}[t]
 \caption{The streamed pipeline for one draw (host side). Each line inside the loop is queued on stream $t$
-and returns at once.}
+and returns at once. Inside a block, row pointers and segment starts are relative to the block's first
+nonzero, and \code{chunk\_seg} also writes the block's end as the last segment pointer.}
 \label{alg:stream}
 \small
 \begin{algorithmic}[1]
@@ -285,7 +286,8 @@ pass over the $P \times G$ output and is left out of every pipeline and kernel t
 
 \begin{algorithm}[t]
 \caption{\code{pb\_tc}, one warp. Tiles live in the warp's shared memory, $\sigma$ is the power-of-two scale,
-and each product in line 11 is one \code{mma\_sync}.}
+and each product in the inner loop is one \code{mma\_sync}. Lanes past the last gene of a partial tile do no
+scatter and write no output.}
 \label{alg:tc}
 \small
 \begin{algorithmic}[1]
@@ -293,15 +295,17 @@ and each product in line 11 is one \code{mma\_sync}.}
 \State $\mathit{acc}[0..3] \gets 0$ \Comment{four $32 \times 8$ FP32 fragments}
 \For{$w = c_s$ \textbf{to} $c_e - 1$ \textbf{step} 32} \Comment{a window of 32 cells}
   \State zero $B_h, B_\ell$ \Comment{$32$ cells $\times$ $32$ genes, FP16}
-  \For{each nonzero $(c, v)$ of gene $g_0+j$, $w \le c < w + 32$}
+  \State \code{\_\_syncwarp}
+  \For{each nonzero $(c, v)$ in segment $(g_0+j, d)$ with $c < w + 32$}
     \State $h \gets \mathrm{fp16}(\sigma v)$, \ $B_h[c-w, j] \gets h$
     \State $B_\ell[c-w, j] \gets \mathrm{fp16}(\sigma v - h)$
   \EndFor
-  \State $A[k, j] \gets$ bit $k$ of $m[w+j]$ for $k < 32$ \Comment{lane $j$ fills cell $w+j$}
+  \State $A[k, j] \gets$ bit $k$ of $m[w+j]$ for $k < 32$, or 0 if $w+j \ge c_e$
   \State \code{\_\_syncwarp}
   \For{$q \in \{0, 16\}$, $f \in \{0..3\}$, $H \in \{B_h, B_\ell\}$}
-    \State $\mathit{acc}[f] \gets \mathit{acc}[f] + A[:, q{:}q{+}16] \cdot H[q{:}q{+}16,\ 8f{:}8f{+}8]$ 
+    \State $\mathit{acc}[f] \gets \mathit{acc}[f] + A[:, q{:}q{+}16] \cdot H[q{:}q{+}16,\ 8f{:}8f{+}8]$
   \EndFor
+  \State \code{\_\_syncwarp}
 \EndFor
 \State $PB[dK + k,\ g_0 + 8f + i] \gets \mathit{acc}[f][k, i] / \sigma$ for $k < K$
 \end{algorithmic}
@@ -329,49 +333,51 @@ into the A fragment in column-major order. Every window start is then 64-byte al
 T4's 4 MB L2), and windows that run past a donor's last cell are harmless because the B tile is zero there. Shared
 memory falls from 6 to 4 KB per warp.
 
-\subsection{Work, depth and data movement}
+\subsection{Work, steps and data movement}
 \label{sec:cost}
 
 Table~\ref{tab:cost} counts each step for one draw. $N$ is the number of nonzeros, $G$ genes, $C$ cells, $D$
 donors, $P = DK$, $\ell$ the length of a row of $X$ ($N/G$ on average), $\ell_{gd}$ the length of one (gene,
-donor) segment and $n_d$ the cells of donor $d$. Work counts operations over all threads. Depth is the longest
-chain of dependent steps one thread or warp has to run.
+donor) segment, $n_d$ the cells of donor $d$ and $n$ the number of blocks. Work counts operations over all
+threads. Steps counts the operations one thread or warp issues in sequence, dependent or not, which bounds its
+time. The counts ignore padding of genes and cells to multiples of 32.
 
 \begin{table}[t]
-\caption{Work, depth and PCIe bytes per draw. $\rho = N/(GC)$ is the density.}
+\caption{Work, steps per thread or warp, and PCIe bytes per draw, without padding. $\rho = N/(GC)$ is the density.}
 \label{tab:cost}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lll@{}}
 \toprule
-Step & Work & Depth \\
+Step & Work & Steps \\
 \midrule
 masks to device & $4C$ bytes & -- \\
-CSR rows in & $8N + 8G$ bytes & -- \\
+CSR rows in & $8N + 8(G+n)$ bytes & -- \\
 \code{chunk\_seg} & $GD \log \ell$ & $\log \ell$ \\
 \code{chunk\_mval} & $N$ & 1 \\
-\code{pb\_gather\_fm} & $32N$ adds, $31\,GD$ shuffles & $\lceil \ell_{gd}/32 \rceil + 31$ \\
+\code{pb\_gather\_fm} & $32N$ adds, $31\,GD$ shuffles & $32\lceil \ell_{gd}/32 \rceil + 31$ \\
 $PB$ out & $4PG$ bytes & -- \\
 \midrule
 \code{pb\_tc} products & $128\,GC$ FLOPs & $16\, n_d / 32$ \code{mma} \\
-\code{pb\_tc} tiles & $2GC$ zero stores, $2N$ scatters & $(n_d/32)(64 + 32\rho)$ \\
+\code{pb\_tc} tiles & $GC$ zero stores, $2N$ scatters & $(n_d/32)(64 + 32\rho)$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{The pipeline.} The device steps do $O(N + GD \log \ell)$ work, linear in the input, and their depth
-is a binary search plus one segment, so the kernels have far more parallelism than the T4 can hold. The copies
+\paragraph{The pipeline.} The device steps do $O(N + GD \log \ell)$ work, linear in the input, and each thread
+or warp runs only a binary search or one segment, so the kernels have far more parallelism than the T4 can hold. The copies
 are the larger cost: $8N$ bytes in against $32N$ adds, 4 adds per byte, while the T4 can do about 650 FP32
 operations per byte it receives over PCIe (8.1 TFLOPS over 12.3 GB/s). So the pipeline is bound by the copy
-whatever the kernel does, and the model predicts it: on medium, $8N + 8G$ is 128 MB, 10.4 ms at the measured
+whatever the kernel does, and the model predicts it: on medium, $8N + 8(G+n)$ is 128 MB, 10.4 ms at the measured
 bandwidth, plus the last block's kernel and copy out (the whole $PB$ is 14 MB), against 11.4 ms measured.
 
 \paragraph{The tensor cores.} The sparse kernel's work grows with $N$. The tensor-core kernel's grows with $GC$,
 the dense size, whatever the density: $128\,GC$ FLOPs, $2/\rho = 25$ times the fused kernel's 64 instructions
 per nonzero at 8\% density, which is where the estimate of Section~\ref{sec:up} comes from. On medium $128\,GC$
-is $2.6 \times 10^{10}$ FLOPs, which in 4.2 ms is 6.1 TFLOPS, 9\% of the T4's rated 65. The depth column shows
-why it stays that low. For each window a lane does 64 dependent stores to clear and fill the tiles, plus its
-share of the scatter, before the 16 products can start, so the tensor pipe waits on the CUDA cores. The dense
+is $2.6 \times 10^{10}$ FLOPs, which in 4.2 ms is 6.1 TFLOPS, 9\% of the T4's rated 65. The steps column shows
+why it stays that low. For each window a lane issues 64 stores to clear and fill the tiles, plus on average
+$32\rho$ scatter iterations, each a dependent load, before the warp's 16 products can start, so the tensor pipe
+waits on the CUDA cores. These are estimates without padding. The dense
 twin runs the same windows with $32\,GC$ masked adds, $1/\rho = 12.5$ times the fused kernel's $32N$, and takes
 7.0 times as long, which is the cost of doing dense work on sparse data without tensor cores.
 
@@ -392,9 +398,11 @@ density, plus \emph{xl}, the real shape (14,378 by 241,924) at 4\% density, whic
 host can generate. All have $D = K = 30$. Kernel times are CUDA-event medians of three trials of ten launches.
 Pipeline times are wall-clock medians of three runs after a warm-up. Every output was compared with a float64
 reference before it was timed: all genes on medium, 256 random genes on large and 128 on xl.
-In run 3 every output buffer was first filled with NaN, so an entry a kernel or a copy never wrote would fail
-the check rather than keep a value from an earlier run. For the kernels, the run also confirmed that each one
-received the poisoned buffer. Run 3 compared all genes on every size except xl, where it used 2,048 random genes
+In run 3 every kernel's output buffer was first filled with NaN, and the run confirmed that each kernel
+received the poisoned buffer, so an entry a kernel never wrote would fail the check rather than keep a value from
+an earlier run. For the streamed pipeline, run 3 filled the host output with NaN before each checked run, so
+every block's copy out had to arrive. Its device buffers were not poisoned, but the kernel they run,
+\code{pb\_gather\_fm}, passed the poisoned kernel check. Run 3 compared all genes on every size except xl, where it used 2,048 random genes
 for the float64 values and all genes for the NaN check.
 
 \subsection{Scale out: the streamed pipeline}
@@ -412,7 +420,7 @@ kernels and copies out fit in the gaps.}
 
 \paragraph{Correctness.} Every configuration on every size produced output bit-identical to the one-shot
 run, as it should, since each (gene, donor) segment is summed in the same order, and the largest relative error against
-float64 was $1.8 \times 10^{-7}$. The strict run agrees: all 33 configurations of run 3 wrote every entry of $PB$,
+float64 was $1.8 \times 10^{-7}$. The strict run agrees: in all 33 configurations of run 3 every entry of the host $PB$ was written,
 matched the one-shot output bit for bit and stayed within $1.8 \times 10^{-7}$ of float64.
 
 \paragraph{Speed.} Table~\ref{tab:stream} has the full grid. Pinning the host memory alone makes the one-shot
@@ -446,9 +454,11 @@ IR1's gather. On large it is 113 ms against 567, 397 and 2,580 ms. This comparis
 two ways. It does not count the one-time preparation of $X$ (314 ms on medium), and it leaves out the row
 scaling that IR2's times include. The preparation is a property of the data, done once per dataset, while the
 other pipelines repeat their uploads and layout work for every draw, so for a study that draws many pseudo-bulk
-sets from one dataset it is the right comparison. Against IR2 on medium, pinned memory saves about 45 ms of copying and
-the split of the layout about the same again, since per draw, only the masks and the CSR rows cross PCIe, and the layout work
-left on the device is two small kernels per block.
+sets from one dataset it is the right comparison. Part of the gain is pinned memory, which alone saves 24 ms
+on medium (37.6 against 13.8 ms one-shot, Table~\ref{tab:stream}). The rest comes from the split of the layout:
+per draw only the masks and the CSR rows cross PCIe, and the layout work left on the device is two small kernels
+per block, against IR2's 37.5 ms of layout on the GPU. IR2's runs used different inputs and code, so the
+remaining difference is not split further.
 
 \subsection{Scale up: tensor cores}
 \label{sec:exp-up}

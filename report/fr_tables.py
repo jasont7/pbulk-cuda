@@ -229,20 +229,24 @@ def milestone_table(r, L):
         return min(cs, key=lambda c: med(c["ms"]))
 
     def e2e(s, k):
-        h = med(ir2[s][k]["host_prep_ms"])
-        return (h, med(ir2[s][k]["total_ms"]) - h, None)
+        # device part per repeat (total minus host), then medians: paired, so Host + Device need not equal Total
+        r = ir2[s][k]
+        dev = [t - h for t, h in zip(r["total_ms"], r["host_prep_ms"])]
+        return (med(r["host_prep_ms"]), med(dev), med(r["total_ms"]))
 
     rows = [("scatter (IR1)", {s: e2e(s, "scatter") for s in sizes}),
             ("gather, host layout (IR1)", {s: e2e(s, "gather_ir1") for s in sizes}),
             ("gather\\_fm, GPU layout (IR2)", {s: e2e(s, "gather_fm_gpu_layout") for s in sizes}),
-            ("one-shot, pinned (FR)", {s: (S[s]["mask_ms"], med(best(s, "one-shot")["ms"]), S[s]["prepare_X_ms"])
+            ("one-shot, pinned (FR)", {s: (S[s]["mask_ms"], med(best(s, "one-shot")["ms"]), None, S[s]["prepare_X_ms"])
                                        for s in sizes}),
-            ("streamed, 2 streams (FR)", {s: (S[s]["mask_ms"], med(best(s, "stream", 2)["ms"]), S[s]["prepare_X_ms"])
+            ("streamed, 2 streams (FR)", {s: (S[s]["mask_ms"], med(best(s, "stream", 2)["ms"]), None, S[s]["prepare_X_ms"])
                                           for s in sizes})]
+    rows = [(n, {s: (v[s] + (None,)) if len(v[s]) == 3 else v[s] for s in v}) for n, v in rows]
     L += [r"\begin{table*}[t]",
           r"\caption{One pseudo-bulk draw across the three milestones (ms, medians). Host: per-draw work on the host "
           r"(the IR1 layout build, the donor codes, or the cell masks). Device: everything after it, copies "
-          r"included. Once: work done once per dataset and reused by every draw. The IR1 and IR2 rows are IR2's "
+          r"included (for IR1 and IR2 the median of total minus host over five repeats, so the columns need not add "
+          r"up). FR host and once times are single measurements. Once: work done once per dataset and reused by every draw. The IR1 and IR2 rows are IR2's "
           r"measurements (pageable host memory, row scaling included). The FR rows use pinned memory and leave the "
           r"row scaling out, so the comparison favours them by that one pass over the output.}",
           r"\label{tab:milestones}", r"\small",
@@ -253,8 +257,9 @@ def milestone_table(r, L):
     for name, v in rows:
         cells = []
         for s in sizes:
-            h, dv, once = v[s]
-            cells += [f(h, 1), f(dv, 1), r"\textbf{" + f(h + dv, 1) + "}", f(once, 0) if once else "--"]
+            h, dv, tot, once = v[s]
+            tot = h + dv if tot is None else tot
+            cells += [f(h, 1), f(dv, 1), r"\textbf{" + f(tot, 1) + "}", f(once, 0) if once else "--"]
         L.append(name + " & " + " & ".join(cells) + r" \\")
     L += [r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""]
 
