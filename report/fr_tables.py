@@ -41,18 +41,19 @@ def ncu_val(k, *names):
 def tc_table(r, L):
     T = r["tc"]
     sizes = [s for s in ("small", "medium", "large") if s in T]
-    L += [r"\begin{table}[t]", r"\caption{Kernel time (ms, CUDA-event median of three trials of ten launches, row "
-          r"normalisation included) and speedup of the tensor-core kernel. Max rel.\ err: largest relative error of "
-          r"the unnormalised output against the float64 reference, over all six kernels.}",
+    L += [r"\begin{table}[t]", r"\caption{Kernel time (ms, CUDA-event median of three trials of ten launches, unnormalised sums, so the "
+          r"row scaling to $10^6$ is excluded for every kernel). Below the line, ratios of times: dense v1 / tc v1 is "
+          r"how many times faster the tensor-core kernel is than its CUDA-core twin, and tc v1 / gather\_fm how many "
+          r"times slower it is than the fused sparse kernel. Max rel.\ err: largest relative error against the float64 reference, over all six kernels.}",
           r"\label{tab:tc}", r"\small", r"\setlength{\tabcolsep}{4pt}", r"\begin{tabular}{@{}l" + "r" * len(sizes) + "@{}}", r"\toprule",
           "Kernel & " + " & ".join(f"{s} ({T[s]['nnz'] / 1e6:.1f} M)" for s in sizes) + r" \\", r"\midrule"]
     for k in ("gather", "gather_fm", "dense", "tc", "dense2", "tc2"):
         L.append(KN[k] + " & " + " & ".join(f(med(T[s][k]["ms"]), 3) if "ms" in T[s].get(k, {}) else "--"
                                             for s in sizes) + r" \\")
     L.append(r"\midrule")
-    L.append(r"tc v1 vs dense v1 & " + " & ".join(f"{med(T[s]['dense']['ms']) / med(T[s]['tc']['ms']):.2f}$\\times$"
+    L.append(r"dense v1 / tc v1 & " + " & ".join(f"{med(T[s]['dense']['ms']) / med(T[s]['tc']['ms']):.2f}$\\times$"
                                                   for s in sizes) + r" \\")
-    L.append(r"tc v1 vs gather\_fm & " + " & ".join(f"{med(T[s]['gather_fm']['ms']) / med(T[s]['tc']['ms']):.2f}$\\times$"
+    L.append(r"tc v1 / gather\_fm & " + " & ".join(f"{med(T[s]['tc']['ms']) / med(T[s]['gather_fm']['ms']):.2f}$\\times$"
                                                 for s in sizes) + r" \\")
     errs = [T[s][k]["max_rel_err"] for s in sizes for k in KN if "max_rel_err" in T[s].get(k, {})]
     L.append(r"Max rel.\ err & \multicolumn{" + str(len(sizes)) + "}{r}{" + f"{max(errs):.1e}" + r"} \\")
@@ -65,7 +66,7 @@ def density_fig(r):
     import matplotlib.pyplot as plt
     D = r["density"]
     xs = sorted(D, key=float)
-    fig, ax = plt.subplots(figsize=(3.4, 2.3))
+    fig, ax = plt.subplots(figsize=(3.4, 2.9))
     style = {"gather_fm": ("C0", "o"), "dense": ("C1", "s"), "tc": ("C3", "^"), "gather": ("C7", "x"), "tc2": ("C4", "v")}
     for k in ("gather", "gather_fm", "dense", "tc", "tc2"):
         pts = [(float(x) * 100, med(D[x][k]["ms"])) for x in xs if "ms" in D[x].get(k, {})]
@@ -78,7 +79,7 @@ def density_fig(r):
     ax.set_xlabel("density of X (% nonzero)")
     ax.set_ylabel("kernel ms (log)")
     ax.grid(alpha=0.3, which="both")
-    ax.legend(fontsize=6.5, frameon=False)
+    ax.legend(fontsize=6.5, frameon=False, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.3))
     fig.tight_layout()
     fig.savefig(FIG / "fr_density.pdf")
     plt.close(fig)
@@ -88,15 +89,18 @@ def density_table(r, L):
     D = r["density"]
     xs = sorted(D, key=float)
     L += [r"\begin{table}[t]", r"\caption{Density sweep on the medium shape (4,000 genes by 50,000 cells). "
-          r"Kernel ms and the tensor-core speedup over the best CUDA-core kernel.}", r"\label{tab:density}",
+          r"Kernel ms. Best twin: the faster of the two CUDA-core twins (dense v1, dense v2) at that density. "
+          r"twin/tc: how many times faster the tensor-core kernel is than it. tc/fm: how many times slower it is "
+          r"than the fused sparse kernel.}", r"\label{tab:density}",
           r"\small", r"\begin{tabular}{@{}rrrrrrr@{}}", r"\toprule",
-          r"Density & nnz (M) & gather\_fm & dense v1 & tc v1 & tc/dense & fm/tc \\", r"\midrule"]
+          r"Density & nnz (M) & gather\_fm & best twin & tc v1 & twin/tc & tc/fm \\", r"\midrule"]
     for x in xs:
         d = D[x]
         row = [f"{float(x) * 100:g}\\%", f"{d['nnz'] / 1e6:.1f}"]
-        row += [f(med(d[k]["ms"]), 3) if "ms" in d.get(k, {}) else "--" for k in ("gather_fm", "dense", "tc")]
-        row.append(f"{med(d['dense']['ms']) / med(d['tc']['ms']):.2f}$\\times$")
-        row.append(f"{med(d['gather_fm']['ms']) / med(d['tc']['ms']):.2f}$\\times$")
+        twin = min(med(d[k]["ms"]) for k in ("dense", "dense2") if "ms" in d.get(k, {}))
+        row += [f(med(d["gather_fm"]["ms"]), 3), f(twin, 3), f(med(d["tc"]["ms"]), 3)]
+        row.append(f"{twin / med(d['tc']['ms']):.2f}$\\times$")
+        row.append(f"{med(d['tc']['ms']) / med(d['gather_fm']['ms']):.2f}$\\times$")
         L.append(" & ".join(row) + r" \\")
     L += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
 
@@ -110,9 +114,9 @@ def stream_table(r, L):
           r"bit-identical output.}", r"\label{tab:stream}", r"\small",
           r"\begin{tabular}{@{}llr" + "rr" * len(sizes) + "@{}}", r"\toprule",
           r"Mode & Host memory & Blocks$\times$streams & " + " & ".join(
-              rf"\multicolumn{{2}}{{c}}{{{s} ({S[s]['nnz'] / 1e6:.0f} M nnz, {S[s]['host_bytes'] / 2**30:.2f} GB)}}"
+              rf"\multicolumn{{2}}{{c}}{{{s} ({S[s]['nnz'] / 1e6:.0f} M nnz, {S[s]['host_bytes'] / 2**30:.2f} GiB)}}"
               for s in sizes) + r" \\",
-          " & & & " + " & ".join("ms & device MB" for _ in sizes) + r" \\", r"\midrule"]
+          " & & & " + " & ".join("ms & device MiB" for _ in sizes) + r" \\", r"\midrule"]
 
     def cfg(s, label, n, slots, pinned):
         for c in S[s]["configs"]:
@@ -175,7 +179,7 @@ def ncu_table(r, L):
     if not names:
         return
     T = N.get("tensor") or {}
-    rows = [("Duration ($\\mu$s, 585 MHz)", ("gpu__time_duration.sum", "Duration"), 0),
+    rows = [("Duration ($\\mu$s, 600 MHz)", ("gpu__time_duration.sum", "Duration"), 0),
             ("SM throughput (\\%)", ("sm__throughput.avg.pct_of_peak_sustained_elapsed", "Compute (SM) Throughput"), 1),
             ("DRAM throughput (\\%)", ("gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed",
                                       "DRAM Throughput", "Memory Throughput"), 1),
@@ -187,7 +191,7 @@ def ncu_table(r, L):
             ("Shared bank conflicts (M)", ("l1tex__data_bank_conflicts_pipe_lsu_mem_shared.sum",), -6),
             ("DRAM bytes read (MB)", ("dram__bytes_read.sum",), -6)]
     L += [r"\begin{table}[t]", r"\caption{Nsight Compute, one launch of each kernel, medium instance. Nsight locks "
-          r"the SM clock at 585 MHz.}", r"\label{tab:ncu}", r"\footnotesize", r"\setlength{\tabcolsep}{3.5pt}",
+          r"the SM clock at 600 MHz.}", r"\label{tab:ncu}", r"\footnotesize", r"\setlength{\tabcolsep}{3.5pt}",
           r"\begin{tabular}{@{}l" + "r" * len(names) + "@{}}", r"\toprule",
           "Metric & " + " & ".join(n.replace("pb_", "").replace("_", "\\_") for n in names) + r" \\", r"\midrule"]
     for label, keys, d in rows:
