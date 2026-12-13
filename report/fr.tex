@@ -1,11 +1,14 @@
 % CSC 586F Final Report. Build with tectonic from report/ (python report/build_fr.py).
 % Numbers: report/data/fr_results.json. Its tensor-core, density and Nsight stages come from run 2 (Dec 11),
-% its stream stages from run 1 (same day, same code for those stages). Tables: generated/fr_tables.tex.
+% its stream stages from run 1 (same day, same code for those stages), its verify stage from run 3 (Dec 13).
+% Tables: generated/fr_tables.tex.
 % IR1 and IR2 numbers quoted in Section 3 come from report/data/ir1_results.json and ir2_results.json.
 \documentclass[sigconf,nonacm]{acmart}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
 
 \newcommand{\TBD}[1]{\textcolor{red}{\textbf{TBD\if\relax\detokenize{#1}\relax\else: #1\fi}}}
 \newcommand{\code}[1]{\texttt{#1}}
@@ -248,7 +251,29 @@ FP16 rounding included, are unit-tested against the IR2 layout and a float64 ref
 checked against float64 on the GPU in every benchmark run. These 25 tests are in
 \file{tests/test\_fr.py}, and the notebook runs them with the other 73 before any timing.\par}
 
-\paragraph{The streamed pipeline.} \code{sorted\_csr} prepares $X$ once on the host. A \code{Streamer} owns
+\begin{algorithm}[t]
+\caption{The streamed pipeline for one draw (host side). Each line inside the loop is queued on stream $t$
+and returns at once.}
+\label{alg:stream}
+\small
+\begin{algorithmic}[1]
+\Require $X$ as a gene-major CSR in donor order, in pinned host memory (built once); masks $m[c]$ of the draw;
+gene blocks $B_0, \dots, B_{n-1}$; $s$ streams, each with one set of device buffers
+\State copy $m$ to the device \Comment{4 bytes a cell, once per draw}
+\For{$i = 0$ \textbf{to} $n-1$}
+  \State $t \gets i \bmod s$ \Comment{stream and buffer slot}
+  \State copy in on $t$: \code{indptr}, \code{col}, \code{val} of the rows in $B_i$
+  \State \code{chunk\_seg} on $t$: \textbf{for all} $(g, d) \in B_i \times [D]$ \textbf{in parallel}:
+  \Statex \hspace{\algorithmicindent}$\mathit{seg}[g,d] \gets$ lower\_bound(\code{col} of row $g$, $\mathit{donor\_start}[d]$)
+  \State \code{chunk\_mval} on $t$: \textbf{for all} nonzeros $j$ of $B_i$ \textbf{in parallel}: $\mathit{mval}[j] \gets m[\mathit{col}[j]]$
+  \State \code{pb\_gather\_fm} on $t$: one warp per $(g, d)$ segment, as in IR2
+  \State copy out on $t$ (2-D, strided): the block's $P \times |B_i|$ result into columns $B_i$ of $PB$
+\EndFor
+\State wait for all streams
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{The streamed pipeline.} Algorithm~\ref{alg:stream} gives the steps. \code{sorted\_csr} prepares $X$ once on the host. A \code{Streamer} owns
 $s$ CUDA streams, each with device buffers sized for the largest block, and page-locked host copies of the
 CSR arrays and of the output. For block $i$ on stream $i \bmod s$ it issues three asynchronous copies in
 (row pointers, cell indices, values), \code{chunk\_seg} (one thread per gene and donor, a binary search for
@@ -258,7 +283,31 @@ host output. Work on one stream runs in order, so a slot's buffers are reused on
 done, and the host never synchronises inside the loop. All timings in this report are of the unnormalised sums. The row scaling to $10^6$ is one
 pass over the $P \times G$ output and is left out of every pipeline and kernel time here.
 
-\paragraph{Tensor cores, v1.} \code{pb\_tc} gives each warp one donor and 32 genes, so lane $j$ owns gene
+\begin{algorithm}[t]
+\caption{\code{pb\_tc}, one warp. Tiles live in the warp's shared memory, $\sigma$ is the power-of-two scale,
+and each product in line 11 is one \code{mma\_sync}.}
+\label{alg:tc}
+\small
+\begin{algorithmic}[1]
+\Require donor $d$ with cells $[c_s, c_e)$, genes $g_0, \dots, g_0+31$; lane $j$ owns gene $g_0+j$
+\State $\mathit{acc}[0..3] \gets 0$ \Comment{four $32 \times 8$ FP32 fragments}
+\For{$w = c_s$ \textbf{to} $c_e - 1$ \textbf{step} 32} \Comment{a window of 32 cells}
+  \State zero $B_h, B_\ell$ \Comment{$32$ cells $\times$ $32$ genes, FP16}
+  \For{each nonzero $(c, v)$ of gene $g_0+j$, $w \le c < w + 32$}
+    \State $h \gets \mathrm{fp16}(\sigma v)$, \ $B_h[c-w, j] \gets h$
+    \State $B_\ell[c-w, j] \gets \mathrm{fp16}(\sigma v - h)$
+  \EndFor
+  \State $A[k, j] \gets$ bit $k$ of $m[w+j]$ for $k < 32$ \Comment{lane $j$ fills cell $w+j$}
+  \State \code{\_\_syncwarp}
+  \For{$q \in \{0, 16\}$, $f \in \{0..3\}$, $H \in \{B_h, B_\ell\}$}
+    \State $\mathit{acc}[f] \gets \mathit{acc}[f] + A[:, q{:}q{+}16] \cdot H[q{:}q{+}16,\ 8f{:}8f{+}8]$ 
+  \EndFor
+\EndFor
+\State $PB[dK + k,\ g_0 + 8f + i] \gets \mathit{acc}[f][k, i] / \sigma$ for $k < K$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Tensor cores, v1.} Algorithm~\ref{alg:tc} gives the steps. \code{pb\_tc} gives each warp one donor and 32 genes, so lane $j$ owns gene
 $g_0 + j$ and walks that gene's segment for the donor. For each window of 32 cells the warp zeroes its two
 FP16 tiles (the $h$ and $\ell$ halves, 32 cells by 32 genes), each lane scatters its gene's nonzeros in the window, the lanes
 build the $32 \times 32$ FP16 group tile from the cells' masks, and the warp issues 16
@@ -280,21 +329,73 @@ into the A fragment in column-major order. Every window start is then 64-byte al
 T4's 4 MB L2), and windows that run past a donor's last cell are harmless because the B tile is zero there. Shared
 memory falls from 6 to 4 KB per warp.
 
+\subsection{Work, depth and data movement}
+\label{sec:cost}
+
+Table~\ref{tab:cost} counts each step for one draw. $N$ is the number of nonzeros, $G$ genes, $C$ cells, $D$
+donors, $P = DK$, $\ell$ the length of a row of $X$ ($N/G$ on average), $\ell_{gd}$ the length of one (gene,
+donor) segment and $n_d$ the cells of donor $d$. Work counts operations over all threads. Depth is the longest
+chain of dependent steps one thread or warp has to run.
+
+\begin{table}[t]
+\caption{Work, depth and PCIe bytes per draw. $\rho = N/(GC)$ is the density.}
+\label{tab:cost}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Step & Work & Depth \\
+\midrule
+masks to device & $4C$ bytes & -- \\
+CSR rows in & $8N + 8G$ bytes & -- \\
+\code{chunk\_seg} & $GD \log \ell$ & $\log \ell$ \\
+\code{chunk\_mval} & $N$ & 1 \\
+\code{pb\_gather\_fm} & $32N$ adds, $31\,GD$ shuffles & $\lceil \ell_{gd}/32 \rceil + 31$ \\
+$PB$ out & $4PG$ bytes & -- \\
+\midrule
+\code{pb\_tc} products & $128\,GC$ FLOPs & $16\, n_d / 32$ \code{mma} \\
+\code{pb\_tc} tiles & $2GC$ zero stores, $2N$ scatters & $(n_d/32)(64 + 32\rho)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The pipeline.} The device steps do $O(N + GD \log \ell)$ work, linear in the input, and their depth
+is a binary search plus one segment, so the kernels have far more parallelism than the T4 can hold. The copies
+are the larger cost: $8N$ bytes in against $32N$ adds, 4 adds per byte, while the T4 can do about 650 FP32
+operations per byte it receives over PCIe (8.1 TFLOPS over 12.3 GB/s). So the pipeline is bound by the copy
+whatever the kernel does, and the model predicts it: on medium, $8N + 8G$ is 128 MB, 10.4 ms at the measured
+bandwidth, plus the last block's kernel and copy out (the whole $PB$ is 14 MB), against 11.4 ms measured.
+
+\paragraph{The tensor cores.} The sparse kernel's work grows with $N$. The tensor-core kernel's grows with $GC$,
+the dense size, whatever the density: $128\,GC$ FLOPs, $2/\rho = 25$ times the fused kernel's 64 instructions
+per nonzero at 8\% density, which is where the estimate of Section~\ref{sec:up} comes from. On medium $128\,GC$
+is $2.6 \times 10^{10}$ FLOPs, which in 4.2 ms is 6.1 TFLOPS, 9\% of the T4's rated 65. The depth column shows
+why it stays that low. For each window a lane does 64 dependent stores to clear and fill the tiles, plus its
+share of the scatter, before the 16 products can start, so the tensor pipe waits on the CUDA cores. The dense
+twin runs the same windows with $32\,GC$ masked adds, $1/\rho = 12.5$ times the fused kernel's $32N$, and takes
+7.0 times as long, which is the cost of doing dense work on sparse data without tensor cores.
+
 \section{Experiments}
 \label{sec:exp}
 
 \input{generated/fr_tables.tex}
 
-\paragraph{Setup.} Two Colab sessions on a Tesla T4 (CUDA through CuPy 14.0.1, an Intel Xeon at 2.0 GHz),
-both on Dec 11, ran \file{notebooks/fr\_colab.ipynb} and \file{notebooks/fr2\_colab.ipynb}. Each carries a
+\paragraph{Setup.} Three Colab sessions on a Tesla T4 (CUDA through CuPy 14.0.1, an Intel Xeon at 2.0 GHz)
+ran \file{notebooks/fr\_colab.ipynb} and \file{fr2\_colab.ipynb} on Dec 11 and \file{fr3\_colab.ipynb} on
+Dec 13. Each carries a
 snapshot of the code and runs the unit tests (89 passed, 9 skipped for lack of an emulator compiler) before
 \file{bench/fr.py}. Run 1 measured the streams and the v1 tensor-core kernels. Run 2 repeated the kernel
-stages with the v2 kernels added, and every kernel number below is from run 2. The sizes are those of IR1 and
+stages with the v2 kernels added, and every kernel number below is from run 2. Run 3 timed nothing. It
+repeated every correctness check strictly, as described below, with the same kernel source. The sizes are those of IR1 and
 IR2: small (2,000 genes by 20,000 cells), medium (4,000 by 50,000) and large (8,000 by 120,000), at 8\%
 density, plus \emph{xl}, the real shape (14,378 by 241,924) at 4\% density, which is the most a 12.7 GB Colab
 host can generate. All have $D = K = 30$. Kernel times are CUDA-event medians of three trials of ten launches.
 Pipeline times are wall-clock medians of three runs after a warm-up. Every output was compared with a float64
 reference before it was timed: all genes on medium, 256 random genes on large and 128 on xl.
+In run 3 every output buffer was first filled with NaN, so an entry a kernel or a copy never wrote would fail
+the check rather than keep a value from an earlier run. For the kernels, the run also confirmed that each one
+received the poisoned buffer. Run 3 compared all genes on every size except xl, where it used 2,048 random genes
+for the float64 values and all genes for the NaN check.
 
 \subsection{Scale out: the streamed pipeline}
 \label{sec:exp-out}
@@ -311,7 +412,8 @@ kernels and copies out fit in the gaps.}
 
 \paragraph{Correctness.} Every configuration on every size produced output bit-identical to the one-shot
 run, as it should, since each (gene, donor) segment is summed in the same order, and the largest relative error against
-float64 was $1.8 \times 10^{-7}$.
+float64 was $1.8 \times 10^{-7}$. The strict run agrees: all 33 configurations of run 3 wrote every entry of $PB$,
+matched the one-shot output bit for bit and stayed within $1.8 \times 10^{-7}$ of float64.
 
 \paragraph{Speed.} Table~\ref{tab:stream} has the full grid. Pinning the host memory alone makes the one-shot
 pipeline 2.4 to 2.7$\times$ faster (37.6 to 13.8 ms on medium, 266 to 108 ms on xl), as the measured bandwidths
@@ -337,18 +439,23 @@ adds a queued copy that competes with the copies out. One stream with 8 blocks i
 as expected with nothing to overlap. Small blocks cost little: 128 blocks are 3\% slower than 8 on xl with two
 streams, which is the price of 16 times more launches and smaller copies.
 
-\paragraph{Against the earlier pipelines.} Per draw, the streamed pipeline needs the masks (23 ms on the host
-for medium, from $S$) and the stream (11.4 ms), 35 ms in all, against 130 ms for IR2's pipeline with the
-layout on the GPU and 62 ms for scatter (IR2's runs, which also include the row scaling left out here). This comparison favours the new pipeline because it does not count the
-one-time preparation of $X$ (314 ms on medium, on the host). That preparation is a property of the data, done once per dataset, while the
-other pipelines repeat their uploads and layout work for every draw, so for a study that draws many
-pseudo-bulk sets from one dataset it is the right comparison.
+\paragraph{Against the earlier pipelines.} Table~\ref{tab:milestones} follows one draw through the three
+milestones. On medium the streamed pipeline needs the masks (23 ms on the host) and the stream (11.4 ms), 35 ms
+in all, against 130 ms for IR2's pipeline with the layout on the GPU, 62 ms for IR1's scatter and 670 ms for
+IR1's gather. On large it is 113 ms against 567, 397 and 2,580 ms. This comparison favours the new pipeline in
+two ways. It does not count the one-time preparation of $X$ (314 ms on medium), and it leaves out the row
+scaling that IR2's times include. The preparation is a property of the data, done once per dataset, while the
+other pipelines repeat their uploads and layout work for every draw, so for a study that draws many pseudo-bulk
+sets from one dataset it is the right comparison. Against IR2 on medium, pinned memory saves about 45 ms of copying and
+the split of the layout about the same again, since per draw, only the masks and the CSR rows cross PCIe, and the layout work
+left on the device is two small kernels per block.
 
 \subsection{Scale up: tensor cores}
 \label{sec:exp-up}
 
 \paragraph{Correctness and precision.} All six kernels matched the float64 reference on every size and density, with
-every zero output exactly zero. The largest relative
+every zero output exactly zero. In the strict run (48 kernel runs: six kernels on three sizes and five
+densities) every kernel wrote every entry of its poisoned output. The largest relative
 error of the tensor-core kernels is $4.5 \times 10^{-6}$ (Table~\ref{tab:tc}), against $1.9 \times 10^{-7}$
 for the fused kernel and $1.6 \times 10^{-6}$ for the dense twins, which add in a different order. The split is
 what makes this possible. On a small instance (400 genes by 8,000 cells) the NumPy model of the kernel gives a maximum relative error of
@@ -458,8 +565,8 @@ more than the products save. For this problem, then, scaling out was the step th
 what a fair test of a scale-up idea looks like: a twin that does the same work, a sweep over the input property the estimate
 depends on, and a profile that explains the gap.
 
-\paragraph{Reproducing.} Two notebooks in \file{notebooks/}, \file{fr\_colab.ipynb} (run 1) and \file{fr2\_colab.ipynb}
-(run 2), run everything on a Colab T4 from a code snapshot. \file{report/fr\_tables.py} turns the results into the tables and figures of this report.
+\paragraph{Reproducing.} Three notebooks in \file{notebooks/}, \file{fr\_colab.ipynb} (run 1), \file{fr2\_colab.ipynb}
+(run 2) and \file{fr3\_colab.ipynb} (run 3), run everything on a Colab T4 from a code snapshot. \file{report/fr\_tables.py} turns the results into the tables and figures of this report.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{refs}

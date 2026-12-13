@@ -81,7 +81,7 @@ def density_fig(r):
     ax.grid(alpha=0.3, which="both")
     ax.legend(fontsize=6.5, frameon=False, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.3))
     fig.tight_layout()
-    fig.savefig(FIG / "fr_density.pdf")
+    fig.savefig(FIG / "fr_density.pdf", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
 
 
@@ -167,7 +167,7 @@ def timeline_fig(r, size="large"):
               ncol=3, fontsize=7, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.32))
     ax.invert_yaxis()
     fig.tight_layout()
-    fig.savefig(FIG / "fr_timeline.pdf")
+    fig.savefig(FIG / "fr_timeline.pdf", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
     return True
 
@@ -217,6 +217,48 @@ def ncu_table(r, L):
     L += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
 
 
+def milestone_table(r, L):
+    """One pseudo-bulk draw across the three milestones, medium and large, from the IR2 and FR results."""
+    ir2 = json.loads((RES.parent / "ir2_results.json").read_text())["end_to_end"]
+    S = r["stream"]
+    sizes = [s for s in ("medium", "large") if s in ir2 and s in S]
+
+    def best(s, label, slots=None):
+        cs = [c for c in S[s]["configs"] if c.get("label") == label and c.get("pinned") and "ms" in c
+              and (slots is None or c["slots"] == slots)]
+        return min(cs, key=lambda c: med(c["ms"]))
+
+    def e2e(s, k):
+        h = med(ir2[s][k]["host_prep_ms"])
+        return (h, med(ir2[s][k]["total_ms"]) - h, None)
+
+    rows = [("scatter (IR1)", {s: e2e(s, "scatter") for s in sizes}),
+            ("gather, host layout (IR1)", {s: e2e(s, "gather_ir1") for s in sizes}),
+            ("gather\\_fm, GPU layout (IR2)", {s: e2e(s, "gather_fm_gpu_layout") for s in sizes}),
+            ("one-shot, pinned (FR)", {s: (S[s]["mask_ms"], med(best(s, "one-shot")["ms"]), S[s]["prepare_X_ms"])
+                                       for s in sizes}),
+            ("streamed, 2 streams (FR)", {s: (S[s]["mask_ms"], med(best(s, "stream", 2)["ms"]), S[s]["prepare_X_ms"])
+                                          for s in sizes})]
+    L += [r"\begin{table*}[t]",
+          r"\caption{One pseudo-bulk draw across the three milestones (ms, medians). Host: per-draw work on the host "
+          r"(the IR1 layout build, the donor codes, or the cell masks). Device: everything after it, copies "
+          r"included. Once: work done once per dataset and reused by every draw. The IR1 and IR2 rows are IR2's "
+          r"measurements (pageable host memory, row scaling included). The FR rows use pinned memory and leave the "
+          r"row scaling out, so the comparison favours them by that one pass over the output.}",
+          r"\label{tab:milestones}", r"\small",
+          r"\begin{tabular}{@{}l" + "rrrr" * len(sizes) + "@{}}", r"\toprule",
+          " & " + " & ".join(rf"\multicolumn{{4}}{{c}}{{{s}}}" for s in sizes) + r" \\",
+          " ".join(rf"\cmidrule(lr){{{2 + 4 * i}-{5 + 4 * i}}}" for i in range(len(sizes))),
+          "Pipeline & " + " & ".join("Host & Device & Total & Once" for _ in sizes) + r" \\", r"\midrule"]
+    for name, v in rows:
+        cells = []
+        for s in sizes:
+            h, dv, once = v[s]
+            cells += [f(h, 1), f(dv, 1), r"\textbf{" + f(h + dv, 1) + "}", f(once, 0) if once else "--"]
+        L.append(name + " & " + " & ".join(cells) + r" \\")
+    L += [r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""]
+
+
 def main():
     r = json.loads(RES.read_text())
     if r["meta"]["backend"] != "cuda" and "--allow-fake" not in sys.argv:
@@ -230,6 +272,7 @@ def main():
     if r.get("stream"):
         stream_table(r, L)
         timeline_fig(r)
+        milestone_table(r, L)
     ncu_table(r, L)
     OUT.write_text("\n".join(L) + "\n")
     print("wrote", OUT)

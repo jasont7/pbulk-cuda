@@ -7,7 +7,8 @@ Stages:
            sparse, CUDA cores) vs pb_gather (IR1), on small / medium / large and a density sweep
   stream   the out-of-core pipeline: blocks of genes on 1 to 3 CUDA streams vs one-shot, pinned vs pageable,
            device memory used, a per-block timeline, on medium, large and the real-shape xl
-  ncu      Nsight Compute on medium for pb_gather_fm, pb_dense and pb_tc, plus tensor-pipe counters
+  ncu      Nsight Compute on medium for the five kernels, plus tensor-pipe counters
+  verify   strict correctness, no timings: outputs pre-filled with NaN so an unwritten entry fails
 """
 import argparse
 import datetime as dt
@@ -177,6 +178,112 @@ def stream_size(name, cfg, trials, check_ref=True, ref_genes=64):
     return res
 
 
+# ---------------------------------------------------------------------------------------------------------
+# strict correctness: every output entry must be written (no timings)
+# ---------------------------------------------------------------------------------------------------------
+
+def _complete(out, ref):
+    out = np.asarray(out)
+    err, zeros = max_rel(out, ref) if np.isfinite(out).all() else (float("nan"), False)
+    return dict(all_finite=bool(np.isfinite(out).all()), max_rel_err=err, zeros_ok=zeros)
+
+
+def tc_verify(name, cfg, density=None):
+    """Each kernel's output buffer is pre-filled with NaN, so an entry the kernel never writes fails the check
+    instead of showing the previous kernel's values. poisoned says the kernel really received that buffer."""
+    import cupy as cp
+    from pbulk import gpu, gpu_fr
+    X, S, subject, K = problem(cfg, density=density or 0.08)
+    G, D = X.shape[0], S.shape[0] // K
+    ref = reference64(X, S)
+    lay = build_donor_layout(X, S, subject, K)
+    sc_start = np.concatenate([[0], np.cumsum(lay["donor_cells"])]).astype(np.int32)
+    d = {k: cp.asarray(lay[k]) for k in ("seg_ptr", "col", "val", "mask")}
+    d_start = cp.asarray(sc_start)
+    fm = [cp.asarray(a) for a in fused_arrays(lay)]
+    base = [cp.asarray(a) for a in gather_arrays(lay)]
+    scale = tc_scale(lay["val"])
+    ab = gpu_fr.abits(d["mask"])
+    runs = {
+        "gather": lambda: gpu.gather_kernel(base, G, D, K, normalise=False),
+        "gather_fm": lambda: gpu.variant_kernel("gather_fm", fm, G, D, K, block=64, normalise=False),
+        "dense": lambda: gpu_fr.tc_kernel("dense", d["seg_ptr"], d["col"], d["val"], d["mask"], d_start, G, D, K,
+                                          normalise=False),
+        "tc": lambda: gpu_fr.tc_kernel("tc", d["seg_ptr"], d["col"], d["val"], d["mask"], d_start, G, D, K,
+                                       scale=scale, normalise=False),
+        "dense2": lambda: gpu_fr.tc_kernel("dense2", d["seg_ptr"], d["col"], d["val"], d["mask"], d_start, G, D, K,
+                                           normalise=False),
+        "tc2": lambda: gpu_fr.tc_kernel("tc2", d["seg_ptr"], d["col"], d["val"], None, d_start, G, D, K,
+                                        scale=scale, normalise=False, ab=ab),
+    }
+    res = dict(size=name, density=density or cfg.get("density", 0.08), nnz=int(X.nnz))
+    pool = cp.get_default_memory_pool()
+    for k, fn in runs.items():
+        try:
+            o = fn(); n = o.nbytes; cp.cuda.Device().synchronize(); del o
+            pool.free_all_blocks()
+            poison = cp.full(n // 4, cp.nan, dtype=cp.float32); ptr = poison.data.ptr
+            cp.cuda.Device().synchronize(); del poison
+            o = fn(); hit = o.data.ptr == ptr
+            res[k] = dict(poisoned=bool(hit), **_complete(cp.asnumpy(o), ref))
+            del o
+            print(f"[verify {name}] {k:10s} {res[k]}", flush=True)
+        except Exception:  # noqa: BLE001
+            res[k] = dict(error=traceback.format_exc()[-2500:])
+            print(res[k]["error"], flush=True)
+    del d, fm, base, d_start, ab
+    gpu.free()
+    return res
+
+
+def stream_verify(name, cfg, ref_genes=0):
+    """Every streamed configuration with the host output pre-filled with NaN before the checked run: all
+    genes must come back finite, equal to the one-shot output bit for bit, and match float64."""
+    from pbulk import gpu, gpu_fr
+    X, S, subject, K = problem(cfg)
+    G = X.shape[0]
+    sc = sorted_csr(X, subject)
+    mask = sorted_mask(S, K, sc["perm"])
+    rng = np.random.default_rng(7)
+    genes = np.arange(G) if not ref_genes else np.sort(rng.choice(G, min(ref_genes, G), replace=False))
+    Xg = X.tocsr()[genes]
+    ref = (S.astype(np.float64) @ Xg.T.tocsr().astype(np.float64)).toarray()
+    del X, Xg
+    gc.collect()
+    res = dict(size=name, ref_genes=int(genes.size), genes=int(G), configs=[])
+    host, first = {}, None
+    configs = [("one-shot", 1, 1, False), ("one-shot", 1, 1, True)]
+    configs += [("stream", n, s, True) for n in (8, 32, 128) for s in (1, 2, 3)]
+    for label, n_chunks, slots, pinned in configs:
+        try:
+            if pinned not in host:
+                host[pinned] = gpu_fr.host_arrays(sc, K, pinned=pinned)
+            st = gpu_fr.Streamer(sc, host[pinned], K, chunk_genes=-(-G // n_chunks), n_slots=slots)
+            st.run(mask)
+            host[pinned]["out"].fill(np.nan)
+            out, _ = st.run(mask)
+            out = np.array(out)
+            c = dict(label=label, n_chunks=len(st.chunks), slots=slots, pinned=pinned,
+                     all_finite=bool(np.isfinite(out).all()))
+            c.update({k: v for k, v in _complete(out[:, genes], ref).items() if k != "all_finite"})
+            if first is None:
+                first = out
+            c["identical_to_first"] = bool(np.array_equal(out, first))
+            res["configs"].append(c)
+            print(f"[verify stream {name}] {c}", flush=True)
+            del st, out
+            gpu.free()
+        except Exception:  # noqa: BLE001
+            res["configs"].append(dict(label=label, n_chunks=n_chunks, slots=slots, pinned=pinned,
+                                       error=traceback.format_exc()[-2500:]))
+            print(res["configs"][-1]["error"], flush=True)
+            gpu.free()
+    del host
+    gpu.free()
+    gc.collect()
+    return res
+
+
 def resident_ms(st, mask):
     """Device-only time of chunk_seg + chunk_mval + pb_gather_fm with the data already on the device."""
     import cupy as cp
@@ -272,7 +379,8 @@ def main(argv=None):
     from pbulk import gpu
     out = pathlib.Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    r = {"schema": "fr-1", "meta": environment(get("cuda")), "errors": [], "tc": {}, "density": {}, "stream": {}}
+    r = {"schema": "fr-1", "meta": environment(get("cuda")), "errors": [], "tc": {}, "density": {}, "stream": {},
+         "verify": {}}
     r["meta"]["kernels_fr_sha256"] = hashlib.sha256((ROOT / "pbulk" / "kernels_fr.cu").read_bytes()).hexdigest()
 
     def save():
@@ -304,6 +412,14 @@ def main(argv=None):
             stage("stream", name, lambda: stream_size(name, SIZES[name], a.trials, ref_genes=0 if name == "medium" else 256))
     if "xl" in st:
         stage("stream", "xl", lambda: stream_size("xl", XL, a.trials, ref_genes=128))
+    if "verify" in st:
+        for name in ("small", "medium", "large"):
+            stage("verify", f"tc/{name}", lambda: tc_verify(name, SIZES[name]))
+        for dens in DENSITIES:
+            stage("verify", f"tc/medium@{dens}", lambda: tc_verify(f"medium@{dens}", SIZES["medium"], density=dens))
+        for name in ("medium", "large"):
+            stage("verify", f"stream/{name}", lambda: stream_verify(name, SIZES[name]))
+        stage("verify", "stream/xl", lambda: stream_verify("xl", XL, ref_genes=2048))
     if "ncu" in st:
         r["ncu"] = ncu_stage("medium")
         save()

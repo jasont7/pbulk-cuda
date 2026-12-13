@@ -1,0 +1,902 @@
+{
+ "schema": "fr-1",
+ "meta": {
+  "backend": "cuda",
+  "data": "synthetic (pbulk.synthetic)",
+  "created_utc": "2026-12-13T19:09:30+00:00",
+  "gpu": {
+   "name": "Tesla T4",
+   "totalGlobalMem": 15637086208,
+   "sharedMemPerBlock": 49152,
+   "regsPerBlock": 65536,
+   "warpSize": 32,
+   "maxThreadsPerBlock": 1024,
+   "maxThreadsDim": [
+    1024,
+    1024,
+    64
+   ],
+   "maxGridSize": [
+    2147483647,
+    65535,
+    65535
+   ],
+   "clockRate": 1590000,
+   "totalConstMem": 65536,
+   "major": 7,
+   "minor": 5,
+   "textureAlignment": 512,
+   "texturePitchAlignment": 32,
+   "multiProcessorCount": 40,
+   "kernelExecTimeoutEnabled": 0,
+   "integrated": 0,
+   "canMapHostMemory": 1,
+   "computeMode": 0,
+   "maxTexture1D": 131072,
+   "maxTexture2D": [
+    131072,
+    65536
+   ],
+   "maxTexture3D": [
+    16384,
+    16384,
+    16384
+   ],
+   "concurrentKernels": 1,
+   "ECCEnabled": 1,
+   "pciBusID": 0,
+   "pciDeviceID": 4,
+   "pciDomainID": 0,
+   "tccDriver": 0,
+   "memoryClockRate": 5001000,
+   "memoryBusWidth": 256,
+   "l2CacheSize": 4194304,
+   "maxThreadsPerMultiProcessor": 1024,
+   "isMultiGpuBoard": 0,
+   "cooperativeLaunch": 1,
+   "cooperativeMultiDeviceLaunch": false,
+   "maxTexture1DMipmap": 32768,
+   "maxTexture1DLayered": [
+    32768,
+    2048
+   ],
+   "maxTexture2DMipmap": [
+    32768,
+    32768
+   ],
+   "maxTexture2DLinear": [
+    131072,
+    65000,
+    2097120
+   ],
+   "maxTexture2DLayered": [
+    32768,
+    32768,
+    2048
+   ],
+   "maxTexture2DGather": [
+    32768,
+    32768
+   ],
+   "maxTexture3DAlt": [
+    8192,
+    8192,
+    32768
+   ],
+   "maxTextureCubemap": 32768,
+   "maxTextureCubemapLayered": [
+    32768,
+    2046
+   ],
+   "maxSurface1D": 32768,
+   "maxSurface1DLayered": [
+    32768,
+    2048
+   ],
+   "maxSurface2D": [
+    131072,
+    65536
+   ],
+   "maxSurface2DLayered": [
+    32768,
+    32768,
+    2048
+   ],
+   "maxSurface3D": [
+    16384,
+    16384,
+    16384
+   ],
+   "maxSurfaceCubemap": 32768,
+   "maxSurfaceCubemapLayered": [
+    32768,
+    2046
+   ],
+   "surfaceAlignment": 512,
+   "asyncEngineCount": 3,
+   "unifiedAddressing": 1,
+   "streamPrioritiesSupported": 1,
+   "globalL1CacheSupported": 1,
+   "localL1CacheSupported": 1,
+   "sharedMemPerMultiprocessor": 65536,
+   "regsPerMultiprocessor": 65536,
+   "managedMemory": 1,
+   "multiGpuBoardGroupID": 0,
+   "hostNativeAtomicSupported": 0,
+   "pageableMemoryAccess": 0,
+   "concurrentManagedAccess": 1,
+   "computePreemptionSupported": 1,
+   "canUseHostPointerForRegisteredMem": 1,
+   "sharedMemPerBlockOptin": 65536,
+   "pageableMemoryAccessUsesHostPageTables": 0,
+   "directManagedMemAccessFromHost": 0,
+   "uuid": "\ufffd\ufffd2\ufffd\u07e4\t:\ufffd\ufffd^\ufffd\ufffd/\ufffd\u007f",
+   "luid": "",
+   "luidDeviceNodeMask": 0,
+   "persistingL2CacheMaxSize": 0,
+   "maxBlocksPerMultiProcessor": 16,
+   "accessPolicyMaxWindowSize": 0,
+   "reservedSharedMemPerBlock": 0,
+   "deviceOverlap": 1,
+   "maxTexture1DLinear": 268435456,
+   "singleToDoublePrecisionPerfRatio": 32,
+   "cupy": "14.0.1"
+  },
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+  "cpu_count": 2,
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "numpy": "2.4.6",
+  "scipy": "1.16.3",
+  "threads_env": {
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": "1"
+  },
+  "cpp_flags": [
+   "-O3",
+   "-std=c++17",
+   "-shared",
+   "-fPIC"
+  ],
+  "kernels_sha256": "81c92692ad740ac7356696816b75e5e4fa964e32544dc6fde4885b8197703239",
+  "kernels_fr_sha256": "ea6d06809264f5d03d3d5e8439880051162610ba71c7145d91a8193922d6f4db"
+ },
+ "errors": [],
+ "tc": {},
+ "density": {},
+ "stream": {},
+ "verify": {
+  "tc/small": {
+   "size": "small",
+   "density": 0.08,
+   "nnz": 3200000,
+   "gather": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.7686861135324036e-07,
+    "zeros_ok": true
+   },
+   "gather_fm": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.7686861135324036e-07,
+    "zeros_ok": true
+   },
+   "dense": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 5.40672848000914e-07,
+    "zeros_ok": true
+   },
+   "tc": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.2438098391107998e-06,
+    "zeros_ok": true
+   },
+   "dense2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 5.40672848000914e-07,
+    "zeros_ok": true
+   },
+   "tc2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.2438098391107998e-06,
+    "zeros_ok": true
+   }
+  },
+  "tc/medium": {
+   "size": "medium",
+   "density": 0.08,
+   "nnz": 16000000,
+   "gather": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.7569815327841345e-07,
+    "zeros_ok": true
+   },
+   "gather_fm": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.7569815327841345e-07,
+    "zeros_ok": true
+   },
+   "dense": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 8.872317344753422e-07,
+    "zeros_ok": true
+   },
+   "tc": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 2.3122723360745697e-06,
+    "zeros_ok": true
+   },
+   "dense2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 8.872317344753422e-07,
+    "zeros_ok": true
+   },
+   "tc2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 2.3122723360745697e-06,
+    "zeros_ok": true
+   }
+  },
+  "tc/large": {
+   "size": "large",
+   "density": 0.08,
+   "nnz": 76800000,
+   "gather": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.8453077317201195e-07,
+    "zeros_ok": true
+   },
+   "gather_fm": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.8453077317201195e-07,
+    "zeros_ok": true
+   },
+   "dense": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.219989182600594e-06,
+    "zeros_ok": true
+   },
+   "tc": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 4.450014235596435e-06,
+    "zeros_ok": true
+   },
+   "dense2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.219989182600594e-06,
+    "zeros_ok": true
+   },
+   "tc2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 4.450014235596435e-06,
+    "zeros_ok": true
+   }
+  },
+  "tc/medium@0.02": {
+   "size": "medium@0.02",
+   "density": 0.02,
+   "nnz": 4000000,
+   "gather": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.7629267202126368e-07,
+    "zeros_ok": true
+   },
+   "gather_fm": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.7629267202126368e-07,
+    "zeros_ok": true
+   },
+   "dense": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 4.851349289575037e-07,
+    "zeros_ok": true
+   },
+   "tc": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.2527215875916607e-06,
+    "zeros_ok": true
+   },
+   "dense2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 4.851349289575037e-07,
+    "zeros_ok": true
+   },
+   "tc2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.2527215875916607e-06,
+    "zeros_ok": true
+   }
+  },
+  "tc/medium@0.04": {
+   "size": "medium@0.04",
+   "density": 0.04,
+   "nnz": 8000000,
+   "gather": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.7622233385353143e-07,
+    "zeros_ok": true
+   },
+   "gather_fm": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.7622233385353143e-07,
+    "zeros_ok": true
+   },
+   "dense": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 5.875313091357663e-07,
+    "zeros_ok": true
+   },
+   "tc": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.626444427941115e-06,
+    "zeros_ok": true
+   },
+   "dense2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 5.875313091357663e-07,
+    "zeros_ok": true
+   },
+   "tc2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.626444427941115e-06,
+    "zeros_ok": true
+   }
+  },
+  "tc/medium@0.08": {
+   "size": "medium@0.08",
+   "density": 0.08,
+   "nnz": 16000000,
+   "gather": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.7569815327841345e-07,
+    "zeros_ok": true
+   },
+   "gather_fm": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.7569815327841345e-07,
+    "zeros_ok": true
+   },
+   "dense": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 8.872317344753422e-07,
+    "zeros_ok": true
+   },
+   "tc": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 2.3122723360745697e-06,
+    "zeros_ok": true
+   },
+   "dense2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 8.872317344753422e-07,
+    "zeros_ok": true
+   },
+   "tc2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 2.3122723360745697e-06,
+    "zeros_ok": true
+   }
+  },
+  "tc/medium@0.16": {
+   "size": "medium@0.16",
+   "density": 0.16,
+   "nnz": 32000000,
+   "gather": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.8009213173225159e-07,
+    "zeros_ok": true
+   },
+   "gather_fm": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.8009213173225159e-07,
+    "zeros_ok": true
+   },
+   "dense": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.1954650526952956e-06,
+    "zeros_ok": true
+   },
+   "tc": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 3.2877235544309403e-06,
+    "zeros_ok": true
+   },
+   "dense2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.1954650526952956e-06,
+    "zeros_ok": true
+   },
+   "tc2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 3.2877235544309403e-06,
+    "zeros_ok": true
+   }
+  },
+  "tc/medium@0.32": {
+   "size": "medium@0.32",
+   "density": 0.32,
+   "nnz": 64000000,
+   "gather": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.7539685985986728e-07,
+    "zeros_ok": true
+   },
+   "gather_fm": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.7539685985986728e-07,
+    "zeros_ok": true
+   },
+   "dense": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.550388489092696e-06,
+    "zeros_ok": true
+   },
+   "tc": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 4.153371228494116e-06,
+    "zeros_ok": true
+   },
+   "dense2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 1.550388489092696e-06,
+    "zeros_ok": true
+   },
+   "tc2": {
+    "poisoned": true,
+    "all_finite": true,
+    "max_rel_err": 4.153371228494116e-06,
+    "zeros_ok": true
+   }
+  },
+  "stream/medium": {
+   "size": "medium",
+   "ref_genes": 4000,
+   "genes": 4000,
+   "configs": [
+    {
+     "label": "one-shot",
+     "n_chunks": 1,
+     "slots": 1,
+     "pinned": false,
+     "all_finite": true,
+     "max_rel_err": 1.7569815327841345e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "one-shot",
+     "n_chunks": 1,
+     "slots": 1,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7569815327841345e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 8,
+     "slots": 1,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7569815327841345e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 8,
+     "slots": 2,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7569815327841345e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 8,
+     "slots": 3,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7569815327841345e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 32,
+     "slots": 1,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7569815327841345e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 32,
+     "slots": 2,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7569815327841345e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 32,
+     "slots": 3,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7569815327841345e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 125,
+     "slots": 1,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7569815327841345e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 125,
+     "slots": 2,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7569815327841345e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 125,
+     "slots": 3,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7569815327841345e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    }
+   ]
+  },
+  "stream/large": {
+   "size": "large",
+   "ref_genes": 8000,
+   "genes": 8000,
+   "configs": [
+    {
+     "label": "one-shot",
+     "n_chunks": 1,
+     "slots": 1,
+     "pinned": false,
+     "all_finite": true,
+     "max_rel_err": 1.8453077317201195e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "one-shot",
+     "n_chunks": 1,
+     "slots": 1,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.8453077317201195e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 8,
+     "slots": 1,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.8453077317201195e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 8,
+     "slots": 2,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.8453077317201195e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 8,
+     "slots": 3,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.8453077317201195e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 32,
+     "slots": 1,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.8453077317201195e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 32,
+     "slots": 2,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.8453077317201195e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 32,
+     "slots": 3,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.8453077317201195e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 127,
+     "slots": 1,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.8453077317201195e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 127,
+     "slots": 2,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.8453077317201195e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 127,
+     "slots": 3,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.8453077317201195e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    }
+   ]
+  },
+  "stream/xl": {
+   "size": "xl",
+   "ref_genes": 2048,
+   "genes": 14378,
+   "configs": [
+    {
+     "label": "one-shot",
+     "n_chunks": 1,
+     "slots": 1,
+     "pinned": false,
+     "all_finite": true,
+     "max_rel_err": 1.7188656331807886e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "one-shot",
+     "n_chunks": 1,
+     "slots": 1,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7188656331807886e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 8,
+     "slots": 1,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7188656331807886e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 8,
+     "slots": 2,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7188656331807886e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 8,
+     "slots": 3,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7188656331807886e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 32,
+     "slots": 1,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7188656331807886e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 32,
+     "slots": 2,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7188656331807886e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 32,
+     "slots": 3,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7188656331807886e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 128,
+     "slots": 1,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7188656331807886e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 128,
+     "slots": 2,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7188656331807886e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    },
+    {
+     "label": "stream",
+     "n_chunks": 128,
+     "slots": 3,
+     "pinned": true,
+     "all_finite": true,
+     "max_rel_err": 1.7188656331807886e-07,
+     "zeros_ok": true,
+     "identical_to_first": true
+    }
+   ]
+  }
+ },
+ "resource_usage": {
+  "text": "ptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function 'pb_dense2' for 'sm_75'\nptxas info    : Function properties for pb_dense2\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 70 registers, used 0 barriers, 412 bytes cmem[0]\nptxas info    : Compile time = 43.113 ms\nptxas info    : Compiling entry function 'pb_tc2' for 'sm_75'\nptxas info    : Function properties for pb_tc2\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 92 registers, used 0 barriers, 416 bytes cmem[0]\nptxas info    : Compile time = 59.839 ms\nptxas info    : Compiling entry function 'build_abits' for 'sm_75'\nptxas info    : Function properties for build_abits\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 10 registers, used 0 barriers, 372 bytes cmem[0], 4 bytes cmem[2]\nptxas info    : Compile time = 1.648 ms\nptxas info    : Compiling entry function 'pb_dense' for 'sm_75'\nptxas info    : Function properties for pb_dense\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 66 registers, used 0 barriers, 412 bytes cmem[0]\nptxas info    : Compile time = 33.661 ms\nptxas info    : Compiling entry function 'pb_tc' for 'sm_75'\nptxas info    : Function properties for pb_tc\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 93 registers, used 0 barriers, 416 bytes cmem[0]\nptxas info    : Compile time = 56.355 ms\nptxas info    : Compiling entry function 'chunk_mval' for 'sm_75'\nptxas info    : Function properties for chunk_mval\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 10 registers, used 0 barriers, 380 bytes cmem[0]\nptxas info    : Compile time = 1.153 ms\nptxas info    : Compiling entry function 'chunk_seg' for 'sm_75'\nptxas info    : Function properties for chunk_seg\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 16 registers, used 0 barriers, 392 bytes cmem[0]\nptxas info    : Compile time = 3.960 ms\n",
+  "parsed": {
+   "pb_dense2": {
+    "registers": 70,
+    "stack_bytes": 0,
+    "spill_store_bytes": 0,
+    "spill_load_bytes": 0
+   },
+   "pb_tc2": {
+    "registers": 92,
+    "stack_bytes": 0,
+    "spill_store_bytes": 0,
+    "spill_load_bytes": 0
+   },
+   "build_abits": {
+    "registers": 10,
+    "stack_bytes": 0,
+    "spill_store_bytes": 0,
+    "spill_load_bytes": 0
+   },
+   "pb_dense": {
+    "registers": 66,
+    "stack_bytes": 0,
+    "spill_store_bytes": 0,
+    "spill_load_bytes": 0
+   },
+   "pb_tc": {
+    "registers": 93,
+    "stack_bytes": 0,
+    "spill_store_bytes": 0,
+    "spill_load_bytes": 0
+   },
+   "chunk_mval": {
+    "registers": 10,
+    "stack_bytes": 0,
+    "spill_store_bytes": 0,
+    "spill_load_bytes": 0
+   },
+   "chunk_seg": {
+    "registers": 16,
+    "stack_bytes": 0,
+    "spill_store_bytes": 0,
+    "spill_load_bytes": 0
+   }
+  }
+ },
+ "finished_utc": "2026-12-13T19:11:53.875547+00:00",
+ "tests": {
+  "pytest_exit": 0,
+  "summary": "89 passed, 9 skipped in 44.23s"
+ }
+}

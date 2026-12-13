@@ -65,3 +65,7 @@ if __name__ == "__main__":
     two = OUT.with_name("fr2_colab.ipynb")
     two.write_text(json.dumps(build(["--stages", "resources,tc,density,ncu"]), indent=1) + "\n")
     print(f"wrote {two}")
+    # Run 3: strict correctness only (outputs pre-filled with NaN), after the independent review.
+    three = OUT.with_name("fr3_colab.ipynb")
+    three.write_text(json.dumps(build(["--stages", "resources,verify"]), indent=1) + "\n")
+    print(f"wrote {three}")

@@ -66,6 +66,25 @@ Kernels alone & & & 1.7 &  & 7.5 &  & 15.5 &  \\
 \end{tabular}
 \end{table*}
 
+\begin{table*}[t]
+\caption{One pseudo-bulk draw across the three milestones (ms, medians). Host: per-draw work on the host (the IR1 layout build, the donor codes, or the cell masks). Device: everything after it, copies included. Once: work done once per dataset and reused by every draw. The IR1 and IR2 rows are IR2's measurements (pageable host memory, row scaling included). The FR rows use pinned memory and leave the row scaling out, so the comparison favours them by that one pass over the output.}
+\label{tab:milestones}
+\small
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{medium} & \multicolumn{4}{c}{large} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9}
+Pipeline & Host & Device & Total & Once & Host & Device & Total & Once \\
+\midrule
+scatter (IR1) & 0.0 & 61.6 & \textbf{61.6} & -- & 0.0 & 397.1 & \textbf{397.1} & -- \\
+gather, host layout (IR1) & 631.7 & 38.2 & \textbf{669.9} & -- & 2,415.8 & 164.3 & \textbf{2,580.1} & -- \\
+gather\_fm, GPU layout (IR2) & 32.1 & 97.9 & \textbf{130.0} & -- & 85.3 & 481.6 & \textbf{566.9} & -- \\
+one-shot, pinned (FR) & 23.4 & 13.8 & \textbf{37.3} & 314 & 60.3 & 59.4 & \textbf{119.7} & 1,608 \\
+streamed, 2 streams (FR) & 23.4 & 11.4 & \textbf{34.9} & 314 & 60.3 & 52.5 & \textbf{112.8} & 1,608 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 \begin{table}[t]
 \caption{Nsight Compute, one launch of each kernel, medium instance. Nsight locks the SM clock at 600 MHz.}
 \label{tab:ncu}
